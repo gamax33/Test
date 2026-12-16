@@ -2,386 +2,486 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Plate scanner</title>
+<title>ScannerAllinOne</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Plates">
-<meta name="theme-color" content="#232527">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<meta name="apple-mobile-web-app-title" content="ScannerAllinOne">
+<meta name="theme-color" content="#8db600">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e4e4e1,#232527);--panel:light-dark(#fff,#313437);--ink:light-dark(#17191b,#f3f3f0);--soft:light-dark(#55595d,#b4b8bb);--line:light-dark(#c9cac6,#45494d);--blue:#0a3d9e}
+:root{color-scheme:light dark;--green:#8db600;--deep:#1d2900;--bg:light-dark(#8db600,#1a2400);--card:light-dark(#fff,#2a3805);--ink:light-dark(#182100,#f4f9e4);--on:light-dark(#182100,#f4f9e4);--soft:light-dark(#536022,#c3d094);--line:light-dark(#dfe7c4,#42530f)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Figtree,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,select,input{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:8px;padding:0 14px;background:var(--panel);font-weight:600;cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid #5b8cff;outline-offset:2px}
+button{min-height:44px;border:0;border-radius:12px;padding:0 16px;background:var(--card);font-weight:700;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
 [hidden]{display:none!important}
-#cam{position:relative;flex:0 0 46%;background:#17191b;color:#fff;overflow:hidden}
-#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:env(safe-area-inset-top) 24px 0;text-align:center;background:#17191b}
-#start h1{margin:0;font-size:32px;line-height:1.05}
-#start p{margin:0;max-width:34ch;color:#d4d7d9}
-#start button,.primary{background:var(--blue)!important;color:#fff}
+header{display:flex;align-items:center;gap:8px;background:var(--green);color:#182100;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
+header h1{flex:1;margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+header button{background:#182100;color:#fff;padding:0 14px}
+#cam{position:relative;flex:0 0 44%;background:var(--deep);color:#fff;overflow:hidden}
+#cam video,#over{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px 24px;text-align:center;background:#1d2900}
+#start p{margin:0;max-width:32ch;font-size:18px}
+#go,.main{background:var(--green)!important;color:#182100!important}
+#go{min-height:54px;padding:0 28px;font-size:18px}
+#status{position:absolute;left:12px;top:12px;margin:0;padding:6px 12px;border-radius:12px;background:#1d2900d9;font-weight:600;max-width:calc(100% - 24px)}
 #tools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
-#tools button{background:#17191bcc;color:#fff}
-#status{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));margin:0;padding:6px 12px;border-radius:8px;background:#17191bcc;font-weight:500;max-width:calc(100% - 24px)}
-#bar{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
-#q{flex:1;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px}
-#log{flex:1;overflow-y:auto;margin:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));list-style:none;-webkit-overflow-scrolling:touch}
-#log li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.plate{display:flex;align-items:stretch;flex:0 0 auto;height:46px;padding:0;overflow:hidden;background:#fff;color:#111;border:2px solid #111;border-radius:6px}
-.plate i{display:flex;align-items:end;justify-content:center;min-width:20px;padding:0 3px 3px;background:var(--blue);color:#fff;font:600 13px/1 Barlow,sans-serif}
-.plate b{display:flex;align-items:center;padding:0 9px;font:600 27px/1 "Barlow Semi Condensed","Arial Narrow",sans-serif;white-space:pre}
-.meta{flex:1;font-size:14px;line-height:1.3;color:var(--soft)}
-.del{background:none;padding:0;width:44px;font-size:24px;font-weight:400;color:var(--soft)}
-#none{padding:24px 16px;margin:0;color:var(--soft);max-width:44ch}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;min-height:56px;border-radius:10px;background:#17191b;color:#fff;border:1px solid #55595d}
-#toast button{background:#fff;color:#17191b}
-dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:14px;padding:20px;background:var(--panel);color:var(--ink)}
-dialog::backdrop{background:#000a}
-dialog h2{margin:0 0 14px;font-size:22px}
-dialog label{display:block;margin:0 0 14px;font-weight:600}
-dialog select,dialog input[type=text]{display:block;width:100%;height:46px;margin-top:4px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
-dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}
-dialog .check input{width:22px;height:22px}
-dialog .row{display:flex;gap:8px;justify-content:flex-end}
-dialog button{background:var(--bg)}
-dialog small{display:block;margin:0 0 14px;font-size:14px;color:var(--soft)}
-@media(orientation:landscape) and (max-height:520px){body{flex-direction:row}#cam{flex-basis:55%;height:100%}#side{height:100%}}
+#tools button{background:#1d2900d9;color:#fff}
 #side{flex:1;display:flex;flex-direction:column}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 10px;scrollbar-width:none}
+#tabs button{flex:none;background:#ffffff40;color:var(--on);padding:0 14px}
+#tabs button[aria-pressed=true]{background:light-dark(#182100,#8db600);color:light-dark(#fff,#182100)}
+#q{margin:0 16px 10px;height:44px;border:0;border-radius:12px;background:var(--card);padding:0 14px;flex:none}
+#list{flex:1;overflow-y:auto;margin:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));list-style:none}
+#list li{margin-bottom:8px}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;text-align:left;font-weight:400;color:var(--ink)}
+.item svg{flex:none;width:40px;height:40px;padding:8px;border-radius:10px;background:var(--green);color:#182100}
+.item span{flex:1}
+.item b{display:block;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{display:block;font-size:14px;color:var(--soft)}
+#none{margin:4px 16px;max-width:44ch;font-weight:500;color:var(--on)}
+#toast{position:fixed;z-index:3;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 6px 6px 16px;border-radius:14px;background:#182100;color:#fff}
+#toast button{background:var(--green);color:#182100}
+dialog{width:min(460px,calc(100% - 24px));max-height:84%;overflow-y:auto;border:0;border-radius:20px;padding:20px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0f1600b3}
+dialog h2{margin:0 0 4px;font-size:24px;line-height:1.15;overflow-wrap:anywhere}
+dialog p{margin:0 0 14px;color:var(--soft);font-size:15px}
+dialog button{background:var(--line)}
+dl{margin:0 0 16px;border-top:1px solid var(--line)}
+dl div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+dt{color:var(--soft);font-size:15px}dd{margin:0;font-weight:600;overflow-wrap:anywhere;white-space:pre-wrap}
+#face{display:block;max-width:160px;border-radius:10px;margin-bottom:14px}
+details{margin-bottom:16px}summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+pre{margin:0;padding:12px;border-radius:10px;background:var(--line);font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row .main{margin-left:auto}
+label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600}
+label input[type=checkbox]{flex:none;width:24px;height:24px;accent-color:var(--green)}
+label select{margin-left:auto;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px}
+#etext{width:100%;height:48px;margin-bottom:14px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px;font-size:20px}
+@media(orientation:landscape) and (max-height:520px){body{flex-direction:row;flex-wrap:wrap}header{flex:0 0 100%;padding-block:4px}#cam{flex:0 0 54%;height:calc(100% - 52px)}#side{height:calc(100% - 52px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<header><h1>ScannerAllinOne</h1><button id="photo">Photo</button><button id="more">Options</button><input id="file" type="file" accept="image/*" hidden></header>
 <section id="cam" aria-label="Camera">
-  <video id="video" playsinline muted autoplay></video>
-  <canvas id="over"></canvas>
+  <video id="video" playsinline muted autoplay></video><canvas id="over"></canvas>
   <p id="status" role="status" hidden></p>
-  <div id="tools" hidden>
-    <button id="torch" hidden aria-pressed="false">Light</button>
-    <button id="zoom" hidden>1×</button>
-    <button id="pause">Pause</button>
-  </div>
-  <div id="start">
-    <h1>Plate scanner</h1>
-    <p id="msg">Point the camera at a licence plate. It gets read and added to the list.</p>
-    <button id="go">Start camera</button>
-  </div>
+  <div id="tools" hidden><button id="torch" hidden aria-pressed="false">Light</button><button id="zoom" hidden>1×</button><button id="pause">Pause</button></div>
+  <div id="start"><p id="msg">Point at a code, a number plate, a passport or an ID card. It works out what it is.</p><button id="go">Start scanning</button></div>
 </section>
-<section id="side" aria-label="Logged plates">
-  <div id="bar">
-    <input id="q" type="search" placeholder="Search plates" aria-label="Search plates" autocapitalize="characters" autocomplete="off">
-    <button id="photo">Photo</button>
-    <button id="more">Options</button>
-    <input id="file" type="file" accept="image/*" hidden>
-  </div>
-  <p id="none"></p>
-  <ul id="log"></ul>
+<section id="side" aria-label="Results">
+  <div id="tabs"></div>
+  <input id="q" type="search" placeholder="Search results" aria-label="Search results" autocomplete="off">
+  <p id="none"></p><ul id="list"></ul>
 </section>
 <div id="toast" role="status" hidden><span></span><button>Undo</button></div>
 
-<dialog id="opt"><form method="dialog">
-  <h2>Options</h2>
-  <label>Plate format
-    <select id="country">
-      <option value="auto">Detect automatically</option>
-      <option value="CH">Switzerland</option><option value="D">Germany</option><option value="A">Austria</option>
-      <option value="F">France / Italy</option><option value="E">Spain</option><option value="GB">United Kingdom</option>
-      <option value="any">Any letters and numbers</option>
-    </select></label>
-  <small>Choosing one country gives fewer misreads.</small>
-  <label>Delete entries after
-    <select id="keep"><option value="0">Never</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
-  <label class="check"><input id="sound" type="checkbox"> Beep when a plate is logged</label>
-  <div class="row" style="justify-content:space-between;margin-bottom:8px"><button type="button" id="csv">Export CSV</button><button type="button" id="clear">Clear list</button></div>
-  <div class="row"><button class="primary">Done</button></div>
-</form></dialog>
+<dialog id="info"><h2></h2><p></p><img id="face" alt="Face image stored in the seal" hidden><dl></dl>
+  <details><summary>Raw data</summary><pre></pre></details>
+  <div class="row"><button id="iopen">Open link</button><button id="icopy">Copy</button><button id="iedit">Correct</button><button id="idel">Delete</button><button id="iclose" class="main">Done</button></div></dialog>
+<dialog id="edit"><form method="dialog"><h2>Correct plate</h2><input id="etext" aria-label="Plate" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="row"><button value="no">Cancel</button><button class="main" value="yes">Save</button></div></form></dialog>
+<dialog id="opt"><form method="dialog"><h2>Options</h2>
+  <label><input id="sound" type="checkbox"> Beep on a new result</label>
+  <label><input id="keepdocs" type="checkbox"> Keep ID documents after closing</label>
+  <p>When this is off, passports, ID cards and seals disappear when you close the page.</p>
+  <label>Delete results after <select id="keep"><option value="0">Never</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+  <div class="row" style="margin-top:12px"><button type="button" id="csv">Export CSV</button><button type="button" id="clear">Clear all</button><button class="main">Done</button></div></form></dialog>
 
-<dialog id="edit"><form method="dialog">
-  <h2>Correct plate</h2>
-  <label>Plate<input id="etext" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
-  <div class="row"><button value="no" formnovalidate>Cancel</button><button class="primary" value="yes">Save</button></div>
-</form></dialog>
-
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js" defer></script>
 <script>
 {
-const $=id=>document.getElementById(id), video=$('video'), over=$('over');
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Could not save: storage is full or blocked')}};
+/* ═════════ A. What does the text mean? Pure functions, no camera ═════════ */
+const A3={AUT:'Austria',BEL:'Belgium',BGR:'Bulgaria',HRV:'Croatia',CYP:'Cyprus',CZE:'Czechia',DNK:'Denmark',EST:'Estonia',FIN:'Finland',FRA:'France',D:'Germany',DEU:'Germany',GRC:'Greece',HUN:'Hungary',IRL:'Ireland',ITA:'Italy',LVA:'Latvia',LIE:'Liechtenstein',LTU:'Lithuania',LUX:'Luxembourg',MLT:'Malta',NLD:'Netherlands',NOR:'Norway',ISL:'Iceland',POL:'Poland',PRT:'Portugal',ROU:'Romania',SVK:'Slovakia',SVN:'Slovenia',ESP:'Spain',SWE:'Sweden',CHE:'Switzerland',GBR:'United Kingdom',USA:'United States',CAN:'Canada',AUS:'Australia',NZL:'New Zealand',TUR:'Türkiye',UKR:'Ukraine',SRB:'Serbia',BIH:'Bosnia and Herzegovina',MKD:'North Macedonia',ALB:'Albania',MNE:'Montenegro',RKS:'Kosovo',CHN:'China',JPN:'Japan',KOR:'South Korea',IND:'India',BRA:'Brazil',MEX:'Mexico',ARG:'Argentina',ZAF:'South Africa',MAR:'Morocco',TUN:'Tunisia',DZA:'Algeria',EGY:'Egypt',ISR:'Israel',ARE:'United Arab Emirates',SAU:'Saudi Arabia',SYR:'Syria',IRQ:'Iraq',IRN:'Iran',AFG:'Afghanistan',PAK:'Pakistan',PHL:'Philippines',THA:'Thailand',VNM:'Vietnam',SGP:'Singapore',ERI:'Eritrea',LKA:'Sri Lanka',UTO:'Utopia (specimen)'};
+const land=c=>{c=c.replace(/[< ]/g,'');return A3[c]?A3[c]+' ('+c+')':c};
+const nice=(y,m,d)=>{const t=new Date(y,m-1,d);return m>0&&m<13&&t.getDate()===d?t.toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'}):''};
+const yymmdd=(s,past)=>{if(!/^\d{6}$/.test(s))return s.replace(/</g,'')||'Not given';let y=+s.slice(0,2),n=new Date().getFullYear()%100;y+=past?(y>n?1900:2000):2000;return nice(y,+s.slice(2,4),+s.slice(4))||s};
+const okDate=s=>/^\d{6}$/.test(s)&&+s.slice(2,4)>0&&+s.slice(2,4)<13&&+s.slice(4)>0&&+s.slice(4)<32;
 
-/* ───────── 1. Plate detection: a row of same-height dark glyphs on a light panel ───────── */
-const work=document.createElement('canvas'), wctx=work.getContext('2d',{willReadFrequently:true});
-
-// src region (sx,sy,sw,sh) is analysed at width W. Returned boxes are in source pixels.
-function detect(src,sx,sy,sw,sh,W=640){
-  const H=Math.round(W*sh/sw), n=W*H; work.width=W; work.height=H;
-  wctx.drawImage(src,sx,sy,sw,sh,0,0,W,H);
-  const px=wctx.getImageData(0,0,W,H).data, g=new Uint8Array(n), I=new Uint32Array((W+1)*(H+1));
-  for(let i=0,p=0;i<n;i++,p+=4) g[i]=(px[p]*77+px[p+1]*150+px[p+2]*29)>>8;
-  for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=g[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
-  const dark=new Uint8Array(n), r=Math.round(W/22);
-  for(let y=0;y<H;y++){const a=Math.max(0,y-r),b=Math.min(H,y+r+1);
-    for(let x=0;x<W;x++){const c=Math.max(0,x-r),d=Math.min(W,x+r+1);
-      const m=(I[b*(W+1)+d]-I[a*(W+1)+d]-I[b*(W+1)+c]+I[a*(W+1)+c])/((b-a)*(d-c));
-      dark[y*W+x]=g[y*W+x]<m-Math.max(9,m*.13)?1:0}}
-  // connected dark components
-  const seen=new Uint8Array(n), st=new Int32Array(n), cs=[];
-  for(let i=0;i<n;i++){ if(!dark[i]||seen[i])continue;
-    let t=0,area=0,x0=W,x1=0,y0=H,y1=0; st[t++]=i; seen[i]=1;
-    while(t){const p=st[--t],x=p%W,y=(p-x)/W; area++;
-      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
-      if(x>0&&dark[p-1]&&!seen[p-1]){seen[p-1]=1;st[t++]=p-1}
-      if(x<W-1&&dark[p+1]&&!seen[p+1]){seen[p+1]=1;st[t++]=p+1}
-      if(y>0&&dark[p-W]&&!seen[p-W]){seen[p-W]=1;st[t++]=p-W}
-      if(y<H-1&&dark[p+W]&&!seen[p+W]){seen[p+W]=1;st[t++]=p+W}}
-    const w=x1-x0+1,h=y1-y0+1,k=w/h;
-    if(h<11||h>H*.6||k<.1||k>2.5||area/(w*h)<.16||x0<1||y0<1||x1>W-2||y1>H-2)continue;
-    const put=(x,w)=>cs.push({x,y:y0,w,h,cx:x+w/2,cy:y0+h/2});
-    if(k<1.12)put(x0,w); else { // blur joined two or three characters: cut at the thinnest columns
-      const parts=k<1.75?2:3; let from=x0;
-      for(let q=1;q<=parts;q++){ let cut=x1+1;
-        if(q<parts){const mid=x0+w*q/parts,tol=w/parts*.3;let low=1e9;for(let x=mid-tol|0;x<mid+tol;x++){let s=Math.abs(x-mid)*.05;for(let y=y0;y<=y1;y++)s+=dark[y*W+x];if(s<low){low=s;cut=x}}}
-        put(from,cut-from); from=cut } }
+/* ── MRZ, ICAO 9303 ── */
+const cd=s=>{let t=0;for(let i=0;i<s.length;i++){const c=s[i],v=c==='<'?0:c<='9'?+c:c.charCodeAt(0)-55;t+=v*[7,3,1][i%3]}return String(t%10)};
+const L2={0:'O',1:'I',2:'Z',4:'A',5:'S',6:'G',8:'B'}, D2={O:'0',Q:'0',D:'0',I:'1',L:'1',Z:'2',A:'4',S:'5',G:'6',B:'8',T:'7'}, SW={0:'O',O:'0',1:'I',I:'1',5:'S',S:'5',8:'B',B:'8',2:'Z',Z:'2',6:'G',G:'6'};
+const shape=(s,t)=>[...s].map((c,i)=>{const k=t[i]||t.at(-1);return k==='L'?L2[c]||c:k==='N'?D2[c]||c:c}).join('');
+// swap look-alike characters until the check digit agrees
+const solve=(s,c)=>{if(c==='<'&&/^<*$/.test(s))return s;if(cd(s)===c)return s;const p=[...s].map((x,i)=>SW[x]?i:-1).filter(i=>i>=0).slice(0,8);
+  const all=Array.from({length:2**p.length-1},(_,m)=>m+1).sort((a,b)=>a.toString(2).replace(/0/g,'').length-b.toString(2).replace(/0/g,'').length), hits=[];
+  for(const m of all){const a=[...s];p.forEach((i,b)=>{if(m>>b&1)a[i]=SW[a[i]]});const r=a.join('');if(cd(r)===c){hits.push(r);break}}return hits[0]||null};
+const names=s=>{const[a,...b]=s.split('<<');return{sur:a.replace(/</g,' ').trim(),given:b.join(' ').replace(/</g,' ').trim()}};
+const SEX={M:'Male',F:'Female'};
+const DOC=c=>({P:'Passport',V:'Visa',I:'ID card',A:'ID card',C:'ID card'}[c[0]]||'Travel document');
+function mrz(lines){
+  const n=lines[0]?.length; if(!lines.every(l=>/^[A-Z0-9<]+$/.test(l)))return null; const raw=x=>x.join('\n');
+  const build=(L,f,kind)=>{const{sur,given}=names(f.names),checks=f.checks.filter(Boolean),bad=checks.filter(c=>!c[1]);
+    return{kind:'doc',type:kind,title:[given,sur].filter(Boolean).join(' ')||f.num.replace(/</g,''),raw:raw(L),valid:!bad.length,
+      fields:[['Type',kind],['Document no.',f.num.replace(/</g,'')],['Surname',sur],['Given names',given],['Nationality',land(f.nat)],['Issued by',land(f.iss)],['Born',yymmdd(f.dob,1)],['Sex',SEX[f.sex]||'Not specified'],f.exp&&['Expires',yymmdd(f.exp)],f.opt?.replace(/</g,'')&&['Extra data',f.opt.replace(/<+/g,' ').trim()],['Check digits',bad.length?'Wrong: '+bad.map(c=>c[0]).join(', '):'All '+checks.length+' correct']].filter(x=>x&&x[1])}};
+  if(lines.length===3&&n===30&&!/^FACHE/.test(shape(lines[1],'LLLLL'.padEnd(6,'X')))){ // TD1 cards
+    let a=shape(lines[0],'LXLLLXXXXXXXXXNX'),b=shape(lines[1],'NNNNNNNLNNNNNNNLLLXXXXXXXXXXXN'),c=shape(lines[2],'L');
+    if(!/^[IACP]/.test(a))return null; let num=a.slice(5,14),k=a[14],opt=a.slice(15);
+    if(k==='<'){const m=opt.match(/^([A-Z0-9]+)([0-9])</);if(m){const full=num+m[1];if(cd(full)===m[2]){num=full;k=m[2];opt=opt.slice(m[0].length-1)}}} else{const r=solve(num,k);if(r){a=a.slice(0,5)+r+a.slice(14);num=r}}
+    const dob=b.slice(0,6),exp=b.slice(8,14);
+    return build([a,b,c],{num,iss:a.slice(2,5),nat:b.slice(15,18),dob,sex:b[7],exp,names:c,opt:opt+'<'+b.slice(18,29),checks:[['document number',cd(num)===k],['birth date',cd(dob)===b[6]&&okDate(dob)],['expiry date',cd(exp)===b[14]&&okDate(exp)],['overall',cd(a.slice(5)+b.slice(0,7)+b.slice(8,15)+b.slice(18,29))===b[29]]]},DOC(a));
   }
-  // chain glyphs left to right
-  cs.sort((a,b)=>a.x-b.x); const used=new Set(), rows=[];
-  for(const s of cs){ if(used.has(s))continue; const row=[s]; let last=s;
-    for(;;){ let best=null,bg=1e9;
-      for(const c of cs){ if(c===last||used.has(c)||c.cx<=last.cx)continue;
-        const gap=c.x-last.x-last.w, q=c.h/last.h;
-        if(gap>-.15*last.h&&gap<1.5*last.h&&q>.82&&q<1.22&&Math.abs(c.cy-last.cy)<.12*last.h+.3*(c.cx-last.cx)&&gap<bg){best=c;bg=gap}}
-      if(!best)break; row.push(best); last=best }
-    if(row.length>1&&row.length<10){row.forEach(c=>used.add(c));rows.push(row)}
+  if(lines.length===3||(lines.length===2&&n===30)){ // Swiss driving licence: no check digits, the caller asks for repeated reads
+    const b=shape(lines.at(-2),'LLLLLNNNNNNNNNNNNXXNNNNNNXXXXX'),c=shape(lines.at(-1),'L'),m=b.match(/^FACHE(\d{12})<<(\d{6})<{3,5}$/); if(!m||!okDate(m[2]))return null; const{sur,given}=names(c);
+    return{kind:'doc',type:'Driving licence',title:(given+' '+sur).trim(),raw:raw([...lines.slice(0,-2),b,c]),valid:true,weak:true,fields:[['Type','Driving licence'],['Issued by',land('CHE')],['Licence no.',m[1]],['Surname',sur],['Given names',given],['Born',yymmdd(m[2],1)],['Check digits','This licence has none. Compare with the card.']]};
   }
-  const med=a=>[...a].sort((p,q)=>p-q)[a.length>>1];
-  const info=rows.map(row=>({row,h:med(row.map(c=>c.h)),x0:row[0].x,x1:row.at(-1).x+row.at(-1).w,cy:med(row.map(c=>c.cy))}));
-  const out=[];
-  for(const A of info){ let lines=[A], top=A.cy-A.h/2, bot=A.cy+A.h/2, x0=A.x0, x1=A.x1;
-    // two-line plates, such as the Swiss rear format
-    const B=info.find(b=>b!==A&&b.cy>A.cy&&b.cy-A.cy<2*A.h&&b.cy-A.cy>.9*A.h&&b.h/A.h>.75&&b.h/A.h<1.33&&b.x0<A.x1+A.h&&b.x1>A.x0);
-    if(B&&A.row.length<=4){lines=[A,B];bot=B.cy+B.h/2;x0=Math.min(x0,B.x0);x1=Math.max(x1,B.x1)}
-    const count=lines.reduce((s,l)=>s+l.row.length,0); if(count<4||count>9)continue;
-    // Is there a closed light panel of plate proportions around them?
-    const h=A.h, e=A.row.at(-1), tilt=Math.abs(e.cy-A.row[0].cy), bx0=Math.max(0,x0-2.6*h|0),bx1=Math.min(W-1,x1+2.6*h|0),by0=Math.max(0,top-1.2*h-tilt|0),by1=Math.min(H-1,bot+1.2*h+tilt|0);
-    const first=A.row[0], mark=new Uint8Array(n); let t=0,p0=-1;
-    for(let k=2;k<h*.35&&p0<0;k++){const y=first.y-k|0,x=first.cx|0;if(y>0&&!dark[y*W+x])p0=y*W+x}
-    let panel=null;
-    if(p0>=0){ let a=W,b=0,c=H,d=0,open=false; st[t++]=p0;mark[p0]=1;
-      while(t){const p=st[--t],x=p%W,y=(p-x)/W; if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>d)d=y;
-        if(x<=bx0||x>=bx1||y<=by0||y>=by1){open=true;break}
-        for(const q of[p-1,p+1,p-W,p+W])if(!dark[q]&&!mark[q]){mark[q]=1;st[t++]=q}}
-      const pw=b-a+1,ph=d-c+1;
-      if(!open&&pw/ph>1.2&&pw/ph<8&&pw>=.85*(x1-x0)&&ph>=.95*(bot-top)) panel=[a,c,pw,ph]; }
-    const f=sw/W, up=b=>({x:sx+b.x*f,y:sy+b.y*f,w:b.w*f,h:b.h*f});
-    const box=panel||[x0-h*.3,top-h*.25,x1-x0+h*.6,bot-top+h*.5];
-    out.push({count,panel:!!panel,h:h*f,lines:lines.map(l=>l.row.map(up)),box:{x:sx+box[0]*f,y:sy+box[1]*f,w:box[2]*f,h:box[3]*f},score:(panel?10:0)-Math.abs(count-7)+h/H*5});
+  if(lines.length===2&&(n===36||n===44)){
+    if(n===36&&/^IDFRA/.test(shape(lines[0],'LLLLLX'))){ // French ID card before 2021
+      const a=shape(lines[0],'LLLLLL'.padEnd(30,'L')+'X'),b=shape(lines[1],'X'.repeat(12)+'N'+'L'.repeat(14)+'NNNNNNNLN'),num=b.slice(0,12),dob=b.slice(27,33);
+      return build([a,b],{num,iss:'FRA',nat:'FRA',dob,sex:b[34],names:a.slice(5,30).replace(/<+$/,'')+'<<'+b.slice(13,27),checks:[['document number',cd(num)===b[12]],['birth date',cd(dob)===b[33]],['overall',cd(a+b.slice(0,35))===b[35]]]},'ID card')}
+    const a=shape(lines[0],'LXL'),v=a[0]==='V'; let b=shape(lines[1],'XXXXXXXXXNLLLNNNNNNNLNNNNNNN'.padEnd(n===44?42:35,'X')+(v?'X':'N')+'X'); if(!v&&n===44)b=b.slice(0,42)+shape(b.slice(42),'NN'); if(!/^[PVIAC]/.test(a))return null;
+    if(n===44&&a.startsWith('P<FRA'))b=shape(b.slice(0,9),'NNLLNNNNN')+b.slice(9); let num=solve(b.slice(0,9),b[9]); if(num)b=num+b.slice(9); else num=b.slice(0,9);
+    const dob=b.slice(13,19),exp=b.slice(21,27),opt=n===44?b.slice(28,v?44:42):b.slice(28,v?36:35);
+    const checks=[['document number',cd(num)===b[9]],['birth date',cd(dob)===b[19]&&okDate(dob)],['expiry date',cd(exp)===b[27]&&okDate(exp)]];
+    if(!v)checks.push(['overall',cd(b.slice(0,10)+b.slice(13,20)+b.slice(21,n-1))===b[n-1]]);
+    return build([a,b],{num,iss:a.slice(2,5),nat:b.slice(10,13),dob,sex:b[20],exp,names:a.slice(5),opt,checks},DOC(a));
   }
-  return out.sort((a,b)=>b.score-a.score);
-}
-
-/* ───────── 2. Cut the glyphs out, straighten them and set them on one clean line ───────── */
-function strip(src,hit){
-  const G=64, cells=[], gaps=[]; let shift=0;
-  for(const row of hit.lines){
-    const n=row.length, X=row.map(c=>c.x+c.w/2), Y=row.map(c=>c.y+c.h/2), mx=X.reduce((a,b)=>a+b)/n, my=Y.reduce((a,b)=>a+b)/n;
-    let sxy=0,sxx=0; X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2});
-    const ang=n>2?Math.atan2(sxy,sxx):0, h=[...row.map(c=>c.h)].sort((a,b)=>a-b)[n>>1], k=G/h;
-    const L=row[0].x-h*.4, R=row.at(-1).x+row.at(-1).w+h*.4, c=document.createElement('canvas');
-    c.width=Math.ceil((R-L)*k); c.height=Math.ceil(G*1.5);
-    const x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingQuality='high';
-    x.translate(c.width/2,c.height/2); x.rotate(-ang); x.scale(k,k); x.translate(-(L+R)/2,-(my+((L+R)/2-mx)*Math.tan(ang)));
-    const pad=h; x.drawImage(src,L-pad,Math.min(...row.map(c=>c.y))-pad,R-L+2*pad,Math.max(...row.map(c=>c.y+c.h))-Math.min(...row.map(c=>c.y))+2*pad,L-pad,Math.min(...row.map(c=>c.y))-pad,R-L+2*pad,Math.max(...row.map(c=>c.y+c.h))-Math.min(...row.map(c=>c.y))+2*pad);
-    row.forEach((b,i)=>{
-      const cx=c.width/2+((X[i]-(L+R)/2)*Math.cos(ang))*k, w=b.w*k+6;
-      const prev=row[i-1]; gaps.push(i===0?(shift?99:0):(b.x-prev.x-prev.w)/h);
-      cells.push({c,x:Math.max(0,cx-w/2),w,h:c.height});
-    });
-    shift++;
+  if(lines.length===1&&n===30){ // EU driving licence, ISO 18013, one line
+    let a=shape(lines[0],'LNLLL'.padEnd(29,'X')+'N'); if(a.startsWith('D1FRA')){a=shape(a,'LNLLLNNLLNNNNN'+'NNNNNNN'+'L'.repeat(8)+'N');const q=solve(a.slice(5,14),a[14]);if(q)a=a.slice(0,5)+q+a.slice(14);const z=cd(a.slice(0,29));if(/[58]/.test(z)&&/[58]/.test(a[29]))a=a.slice(0,29)+z} if(!/^D[1-9]/.test(a)||!A3[a.slice(2,5)]||cd(a.slice(0,29))!==a[29])return null;
+    const fr=a.slice(2,5)==='FRA'; return{kind:'doc',type:'Driving licence',title:'Driving licence '+a.slice(2,5),raw:a,valid:true,weak:true,fields:[['Type','Driving licence'],['Issued by',land(a.slice(2,5))],fr?['Licence no.',a.slice(5,14).replace(/</g,'')]:['Licence data',a.slice(5,29).replace(/<+/g,' ').trim()],fr&&['Expires',yymmdd(a.slice(15,21))],fr&&['Surname starts',a.slice(21,29).replace(/</g,' ').trim()],['Check digits','Correct']].filter(Boolean)};
   }
-  const out=document.createElement('canvas'), pad=24, sp=9;
-  out.width=Math.ceil(cells.reduce((s,c)=>s+c.w+sp,2*pad)); out.height=G*1.5+2*pad;
-  const o=out.getContext('2d',{willReadFrequently:true}); o.fillStyle='#fff'; o.fillRect(0,0,out.width,out.height);
-  let x=pad;
-  for(const c of cells){ // each glyph gets its own Otsu threshold, so shadows across the plate do not matter
-    const w=Math.ceil(Math.min(c.w,c.c.width-c.x)), im=c.c.getContext('2d').getImageData(c.x|0,0,Math.max(1,w),c.h), d=im.data, hist=new Uint32Array(256);
-    for(let i=0;i<d.length;i+=4){const v=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;d[i]=v;const yy=(i/4/im.width)|0;if(yy>G*.2&&yy<G*1.3)hist[v]++}
-    let tot=0,sum=0,wb=0,sb=0,bv=-1,th=128; hist.forEach((q,i)=>{tot+=q;sum+=q*i});
-    for(let i=0;i<256;i++){wb+=hist[i];if(!wb)continue;const wf=tot-wb;if(!wf)break;sb+=i*hist[i];const m=sb/wb-(sum-sb)/wf,v=wb*wf*m*m;if(v>bv){bv=v;th=i}}
-    for(let i=0;i<d.length;i+=4){const yy=(i/4/im.width)|0, edge=yy<G*.17||yy>G*1.33;
-      const v=edge?255:Math.max(0,Math.min(255,(d[i]-th)*5+128)); d[i]=d[i+1]=d[i+2]=v; d[i+3]=255}
-    o.putImageData(im,x,pad); x+=c.w+sp;
-  }
-  return {canvas:out,gaps};
-}
-
-/* ───────── 3. Turn raw OCR text into a valid plate ───────── */
-const CANTON={AG:'Aargau',AI:'Appenzell Innerrhoden',AR:'Appenzell Ausserrhoden',BE:'Bern',BL:'Basel-Landschaft',BS:'Basel-Stadt',FR:'Fribourg',GE:'Geneva',GL:'Glarus',GR:'Graubünden',JU:'Jura',LU:'Lucerne',NE:'Neuchâtel',NW:'Nidwalden',OW:'Obwalden',SG:'St. Gallen',SH:'Schaffhausen',SO:'Solothurn',SZ:'Schwyz',TG:'Thurgau',TI:'Ticino',UR:'Uri',VD:'Vaud',VS:'Valais',ZG:'Zug',ZH:'Zurich'};
-const toL={0:'O',1:'I',2:'Z',4:'A',5:'S',6:'G',8:'B'}, toD={O:'0',Q:'0',D:'0',I:'1',L:'1',Z:'2',A:'4',S:'5',G:'6',B:'8',T:'7'};
-// shapes: L = letter, N = number
-const span=(a,b,f)=>Array.from({length:b-a+1},(_,i)=>f(a+i)).flat();
-const FORMATS=[
-  {id:'CH',name:'Switzerland',shapes:span(1,6,n=>'LL'+'N'.repeat(n)),ok:t=>CANTON[t.slice(0,2)]&&t[2]!=='0',show:t=>t.slice(0,2)+' '+t.slice(2)},
-  {id:'F',name:'France / Italy',shapes:['LLNNNLL'],ok:t=>!/[IOQU]/.test(t),show:t=>t.slice(0,2)+' '+t.slice(2,5)+' '+t.slice(5)},
-  {id:'GB',name:'United Kingdom',shapes:['LLNNLLL'],ok:t=>!/[IQ]/.test(t.slice(0,2)),show:t=>t.slice(0,4)+' '+t.slice(4)},
-  {id:'E',name:'Spain',shapes:['NNNNLLL'],ok:t=>!/[AEIOUQ]/.test(t.slice(4)),show:t=>t.slice(0,4)+' '+t.slice(4)},
-  {id:'D',name:'Germany',shapes:span(2,5,l=>span(1,4,n=>['L'.repeat(l)+'N'.repeat(n)])),ok:t=>t.length<=8&&!/^[A-Z]+0/.test(t),
-    show:(t,g)=>{const l=t.search(/\d/);let c=Math.min(3,l-1),m=-1;for(let i=1;i<l&&i<=3;i++)if(l-i<=2&&g&&g[i]>m){m=g[i];c=i}return t.slice(0,c)+' '+t.slice(c,l)+' '+t.slice(l)}},
-  {id:'A',name:'Austria',shapes:span(1,2,l=>span(1,5,n=>span(1,3,e=>['L'.repeat(l)+'N'.repeat(n)+'L'.repeat(e)]))),ok:t=>t.length>=5&&t.length<=8,show:t=>t.replace(/^([A-Z]+)(\d+)([A-Z]+)$/,'$1 $2 $3')},
-];
-// gaps[i] = space before glyph i, in glyph heights
-function parse(raw,gaps,want,panel){
-  const t=raw.toUpperCase().replace(/[^A-Z0-9]/g,''); if(t.length<3||t.length>9)return null;
-  const g=gaps&&gaps.length===t.length?gaps:null;
-  if(want==='any') return /\d/.test(t)&&t.length>=4?{text:t,id:'',name:'',fixes:0}:null;
-  const split=g&&g.length>2?g[1]>g[2]*1.8&&g[1]>.3:false; // first two letters stand apart: German, not Swiss
-  let best=null;
-  for(const f of FORMATS){ if(want!=='auto'&&f.id!==want)continue;
-    for(const s of f.shapes){ if(s.length!==t.length)continue; let o='',fix=0;
-      for(let i=0;i<s.length;i++){const c=t[i],isL=/[A-Z]/.test(c); if((s[i]==='L')===isL)o+=c; else{const m=(s[i]==='L'?toL:toD)[c];if(!m){fix=99;break}o+=m;fix++}}
-      if(fix>2||!f.ok(o,g))continue;
-      const cost=fix+(f.id==='CH'&&split&&want==='auto'?.5:0)+(f.id==='D'&&want==='auto'&&!split?.2:0);
-      if(!best||cost<best.cost)best={cost,fixes:fix,id:f.id,text:f.show(o,g),name:f.id==='CH'?'Switzerland, '+CANTON[o.slice(0,2)]:f.name};
-    }}
-  if(best&&(want!=='auto'||best.fixes<2||panel))return best;
-  // unknown country: only believe it if it sits on a plate-shaped panel
-  if(want==='auto'&&panel&&t.length>=5&&/\d/.test(t)&&/[A-Z]/.test(t))return{text:t,id:'',name:'Unknown format',fixes:1,weak:true};
   return null;
 }
 
-/* ───────── 4. OCR engine ───────── */
-let ocr=null, ocrState='idle';
-async function engine(){
-  if(ocr)return ocr; if(!self.Tesseract)throw Error('The text reader did not load. Check your connection and reload.');
-  ocrState='loading';
-  ocr=(async()=>{const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(ocrState==='loading'&&m.status&&m.progress<1)say('Loading text reader '+Math.round(m.progress*100)+'%')}});
-    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',tessedit_pageseg_mode:'7'}); ocrState='ready'; return w})();
-  ocr.catch(()=>{ocr=null;ocrState='failed'}); return ocr;
+/* ── Digital seals: ICAO VDS (binary), VDS-NC (JSON), IDB (RDB1/NDB1) ── */
+const c40=b=>{let s='',sh=0;const put=v=>{if(sh===1){s+=String.fromCharCode(v);sh=0}else if(v<3)sh=v===0?1:0;else s+=v===3?' ':v<14?String(v-4):String.fromCharCode(v+51)};
+  for(let i=0;i<b.length;i+=2){if(b[i]===0xFE){s+=String.fromCharCode(b[i+1]-1);break}if(i+1>=b.length)break;const v=b[i]*256+b[i+1]-1,u=[v/1600|0,(v/40|0)%40,v%40];if(i+2>=b.length&&u[2]===0){put(u[0]);put(u[1])}else u.forEach(put)}return s.replace(/\0/g,'')};
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+const date3=b=>{const s=String(b[0]*65536+b[1]*256+b[2]).padStart(8,'0');return nice(+s.slice(4),+s.slice(0,2),+s.slice(2,4))||s};
+const tlv=(b,der=true)=>{const out=[];let i=0;while(i+1<b.length){const t=b[i++];let l=b[i++];if(der&&l>127){let k=l&127;if(k>4)break;l=0;while(k--)l=l*256+b[i++]}if(i+l>b.length)throw Error('cut off');out.push([t,b.subarray(i,i+l)]);i+=l}return out};
+const utf=b=>new TextDecoder().decode(b), txt=b=>c40(b).trim();
+const mrzText=s=>{s=s.replace(/ /g,'<');const n=s.length>=86?44:s.length>72?30:36,t=n===44?88:n===30?90:72;s=s.padEnd(t,'<').slice(0,t);const l=[];for(let i=0;i<t;i+=n)l.push(s.slice(i,i+n));return l};
+const addMrz=(b,out)=>{const l=mrzText(c40(b)),m=mrz(l);if(m){out.push(...m.fields.filter(f=>f[0]!=='Type'&&f[0]!=='Issued by'));out.person=m.title}else out.push(['MRZ',l.join('\n')])};
+const VDS={'5d01':['Visa',{1:'MRZ',2:'MRZ',3:['Entries',b=>b[0]||'Multiple'],4:['Stay',b=>`${b[0]} days, ${b[1]} months, ${b[2]} years`],5:'Passport no.',6:['Visa type',hex],7:['Extra data',hex]}],'5e03':['Emergency travel document',{2:'MRZ'}],fd02:['Arrival attestation (Germany)',{2:'MRZ',3:'AZR no.'}],f908:['Address sticker, ID card',{1:'Document no.',2:'Municipality code',3:'Address'}],f90c:['Address sticker, residence permit',{1:'Document no.',2:'Municipality code',3:'Address'}],f80a:['Address sticker, passport',{1:'Document no.',2:'Municipality code',3:'Postal code'}],fb06:['Residence permit',{2:'MRZ',3:'Passport no.'}],fc04:['Social insurance card',{1:'Insurance no.',2:['Surname',utf],3:['First name',utf],4:['Birth name',utf]}],fa06:['Supplementary sheet',{4:'MRZ',5:'Sheet no.'}]};
+const UNSIGNED='Not checked. This app reads seals but does not verify their signature.';
+function vds(b){
+  if(b?.[0]!==0xDC||b.length<20||(b[1]!==2&&b[1]!==3))return null;
+  try{ let p=4,sig,cert; const v4=b[1]===3;
+    if(v4){const h=c40(b.subarray(4,8));sig=h.slice(0,4);const n=parseInt(h.slice(4,6),16),w=Math.ceil(n/3)*2;cert=c40(b.subarray(8,8+w)).slice(0,n);p=8+w}else{const h=c40(b.subarray(4,10));sig=h.slice(0,4);cert=h.slice(4);p=10}
+    const ref=hex(b.subarray(p+6,p+8)),[name,tags]=VDS[ref]||['Unknown type '+ref,{}],out=[['Type',name],['Issued by',land(c40(b.subarray(2,4)))]];
+    const rest=b.subarray(p+8); let cut=0; while(cut<rest.length&&rest[cut]!==0xFF){let l=rest[cut+1],h=2;if(v4&&l>127){const k=l&127;l=0;for(let j=0;j<k;j++)l=l*256+rest[cut+2+j];h+=k}cut+=h+l}
+    for(const[t,v]of tlv(rest.subarray(0,cut),v4)){const d=tags[t];if(d==='MRZ')addMrz(v,out);else if(Array.isArray(d))out.push([d[0],String(d[1](v))]);else out.push(d?[d,txt(v)]:['Field '+t,/^[A-Z0-9 ]+$/.test(txt(v))?txt(v):hex(v)])}
+    out.push(['Issued',date3(b.subarray(p,p+3))],['Signed on',date3(b.subarray(p+3,p+6))],['Signer',sig+' '+cert],['Signature',cut<rest.length?UNSIGNED:'Missing']);
+    return{kind:'seal',type:'Digital seal (VDS)',title:out.person||name,fields:out,raw:hex(b)};
+  }catch{return{kind:'seal',type:'Digital seal (VDS)',title:'Damaged or unknown seal',fields:[['Type','VDS'],['Problem','The content could not be split into fields']],raw:hex(b)}}
 }
-async function read(src,hit){
-  const s=strip(src,hit), w=await engine(), {data}=await w.recognize(s.canvas);
-  const len=data.text.replace(/[^A-Z0-9]/g,'').length;
-  if(len<hit.count)return null; // a character went missing: a short reading is worse than none
-  const p=parse(data.text,s.gaps,opt.country,hit.panel); return p&&{...p,conf:data.confidence,weak:p.weak||len>hit.count||!hit.panel};
+const b32=s=>{const A='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',o=[];let v=0,n=0;for(const c of s.replace(/=+$/,'')){const i=A.indexOf(c);if(i<0)throw Error('base32');v=(v<<5|i)&0xFFFF;n+=5;if(n>=8){n-=8;o.push(v>>n&255)}}return Uint8Array.from(o)};
+const inflate=async b=>{for(const f of['deflate','deflate-raw'])try{return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream(f))).arrayBuffer())}catch{}throw Error('zip')};
+const IDB={1:'Visa',2:'Emergency travel document',3:'Proof of testing',4:'Proof of vaccination',5:'Proof of recovery',6:'Digital travel authorisation',7:'MRZ',8:'MRZ',9:'Card access number (CAN)',10:'Chip access data',128:'FACE',129:'MRZ',130:'Document reference',131:'AZR no.',132:'DATE',133:'Document no.',134:'National document type'};
+async function idb(s){
+  const m=s.match(/^[RN]DB1([A-Z])([A-Z2-7]+=*)$/); if(!m)return null; const f=(m[1].charCodeAt(0)-65)&3,signed=f&1;
+  try{ let b=b32(m[2]); if(f&2)b=await inflate(b); const out=[['Type','ICAO barcode (IDB)'],['Issued by',land(c40(b.subarray(0,2)))]]; let face=null,sig=false,bio=false;
+    for(const[t,v]of tlv(b.subarray(signed?12:2))){ if(t===0x7F)sig=true; if(t!==0x61)continue;
+      for(const[k,w]of tlv(v)){const d=IDB[k]; if(d==='MRZ')addMrz(w,out); else if(d==='FACE'){bio=true;const jpg=w[0]===0xFF&&w[1]===0xD8,webp=w[0]===0x52&&w[1]===0x49;if(jpg||webp)face='data:image/'+(jpg?'jpeg':'webp')+';base64,'+btoa(String.fromCharCode(...w));out.push(['Face image',w.length+' bytes'+(face?'':', in a format this app cannot draw')])}
+        else if(d==='DATE')out.push(['Expires',date3(w.subarray(1))]); else if([9,130,131,133].includes(k))out.push([d,txt(w)]); else out.push([d||'Field '+k,hex(w)]) }}
+    if(signed)out.push(['Signed on',date3(b.subarray(9,12))],['Certificate',hex(b.subarray(3,8))]); out.push(['Signature',sig?UNSIGNED:'This barcode is not signed']);
+    const type=bio?'Digital seal with face image':'Digital seal (IDB)'; return{kind:'seal',type,title:out.person||(out.find(x=>x[0].startsWith('Card access'))?.[1]?'CAN '+out.find(x=>x[0].startsWith('Card access'))[1]:type),fields:out,raw:s,face};
+  }catch{return{kind:'seal',type:'Digital seal (IDB)',title:'Damaged or unknown seal',fields:[['Type','IDB'],['Problem','The content could not be decoded']],raw:s}}
+}
+function vdsnc(s){try{const j=JSON.parse(s),d=j.data;if(!d?.hdr||!d.msg)return null;const out=[['Type','VDS-NC'+({'icao.test':', proof of testing','icao.vacc':', proof of vaccination'}[d.hdr.t]||' '+(d.hdr.t||''))],['Issued by',land(d.hdr.is||'')]];
+  const walk=(o,p)=>{for(const[k,v]of Object.entries(o)){const q=p?p+' '+k:k;v&&typeof v==='object'?walk(v,q):out.push([({n:'Name',dob:'Born',sex:'Sex',i:'Document no.',dt:'Document type',uvci:'Certificate no.'}[k])||q,String(v)])}};walk(d.msg,'');out.push(['Signature',j.sig?UNSIGNED:'Missing']);
+  return{kind:'seal',type:'Digital seal (VDS-NC)',title:out.find(x=>x[0]==='Name')?.[1]||'VDS-NC',fields:out,raw:s}}catch{return null}}
+
+/* ── Everything else a barcode can hold ── */
+const AI={'01':'GTIN','02':'Contained GTIN','00':'SSCC','10':'Batch','11':'Produced','13':'Packed','15':'Best before','17':'Expires','21':'Serial no.','30':'Count','37':'Count','240':'Product ID','241':'Customer part no.','400':'Order no.','414':'Location','415':'Pay to','8005':'Price per unit','8020':'Payment ref.','710':'Reimbursement no. (DE)','711':'Reimbursement no. (FR)'};
+const FMT={'QRCode':'QR Code','MicroQRCode':'Micro QR Code','rMQRCode':'rMQR Code','DataMatrix':'Data Matrix','Aztec':'Aztec','MaxiCode':'MaxiCode','PDF417':'PDF417','Code39':'Code 39','Code93':'Code 93','Code128':'Code 128','Codabar':'Codabar','DataBar':'DataBar','DataBarExpanded':'DataBar Expanded','DataBarLimited':'DataBar Limited','DXFilmEdge':'DX Film Edge','ITF':'ITF','EAN-13':'EAN-13','EAN-8':'EAN-8','UPC-A':'UPC-A','UPC-E':'UPC-E'};
+async function code(r){
+  const t=r.text||'',f=FMT[r.format]||r.format,b=r.bytes; const seal=vds(b)||vdsnc(t)||await idb(t.trim()); if(seal){seal.fields.push(['Barcode',f]);return seal}
+  const mk=(type,title,fields=[],x={})=>({kind:'code',type,title,raw:t||hex(b||[]),fields:[['Content',type],...fields.filter(v=>v&&v[1]),['Barcode',f]],...x}); let m;
+  if(/^@\s*.{0,4}ANSI /s.test(t)){const g=k=>(t.match(new RegExp('(?:^|\\n|DL|ID)'+k+'([^\\n\\r]*)'))||[])[1]?.trim()||'',n=[g('DAC')||g('DCT'),g('DCS')].join(' ').trim(),us=g('DCG')!=='CAN',D=s=>/^\d{8}$/.test(s)?(us?nice(+s.slice(4),+s.slice(0,2),+s.slice(2,4)):nice(+s.slice(0,4),+s.slice(4,6),+s.slice(6)))||s:s;return{...mk('Driving licence (US/Canada)',n||g('DAQ'),[['Licence no.',g('DAQ')],['Surname',g('DCS')],['First name',g('DAC')||g('DCT')],['Born',D(g('DBB'))],['Expires',D(g('DBA'))],['Address',[g('DAG'),g('DAI'),g('DAJ'),g('DAK')].filter(Boolean).join(', ')]]),kind:'doc'}}
+  if(/^SPC\r?\n/.test(t)){const l=t.split(/\r?\n/);return mk('Swiss QR bill',(l[18]?l[19]+' '+l[18]:l[19]+', open amount')+' to '+l[5],[['Pay to',l[5]],['IBAN',l[3].replace(/(.{4})/g,'$1 ').trim()],['Address',[l[6],l[7],l[8],l[9]].filter(Boolean).join(' ')],['Amount',l[18]?l[19]+' '+l[18]:'Open'],['Payer',l[21]],['Reference',l[28]],['Message',l[29]]])}
+  if(/^BCD\r?\n/.test(t)){const l=t.split(/\r?\n/);return mk('SEPA payment',(l[7]||'Payment')+' to '+l[5],[['Pay to',l[5]],['IBAN',l[6]],['BIC',l[4]],['Amount',l[7]],['Reference',l[9]||l[10]]])}
+  if(/^https?:\/\//i.test(t)){let h=t;try{h=new URL(t).hostname}catch{}return mk('Web link',h,[['Address',t]],{url:t})}
+  if(/^WIFI:/i.test(t)){const g=k=>(t.match(new RegExp('[:;]'+k+':((?:\\\\.|[^;])*)'))||[])[1]?.replace(/\\(.)/g,'$1');return mk('Wi-Fi',g('S')||'Wi-Fi',[['Network',g('S')],['Password',g('P')],['Security',g('T')]])}
+  if(/^BEGIN:VCARD/i.test(t)){const g=k=>(t.match(new RegExp('^(?:item\\d\\.)?'+k+'[^:\\n]*:(.*)$','mi'))||[])[1]?.trim();return mk('Contact',g('FN')||g('N')||'Contact',[['Name',g('FN')||g('N')],['Company',g('ORG')],['Phone',g('TEL')],['Email',g('EMAIL')],['Website',g('URL')]])}
+  if(m=t.match(/^MECARD:.*?N:([^;]*)/i))return mk('Contact',m[1],[['Phone',(t.match(/TEL:([^;]*)/)||[])[1]],['Email',(t.match(/EMAIL:([^;]*)/)||[])[1]]]);
+  if(/BEGIN:VEVENT/i.test(t)){const g=k=>(t.match(new RegExp('^'+k+'[^:\\n]*:(.*)$','mi'))||[])[1]?.trim();return mk('Calendar event',g('SUMMARY')||'Event',[['Starts',g('DTSTART')],['Ends',g('DTEND')],['Where',g('LOCATION')]])}
+  if(m=t.match(/^(mailto|tel|sms|smsto|geo):(.*)/is)){const y={mailto:'Email address',tel:'Phone number',sms:'Text message',smsto:'Text message',geo:'Location'}[m[1].toLowerCase()];return mk(y,m[2].split('?')[0],[[y,m[2]]])}
+  if(/^M\d[A-Z /-]{20}[E ]/.test(t)&&t.length>=58)return mk('Boarding pass',t.slice(2,22).trim()+', '+t.slice(30,33)+' to '+t.slice(33,36),[['Passenger',t.slice(2,22).trim()],['Booking',t.slice(23,30).trim()],['From',t.slice(30,33)],['To',t.slice(33,36)],['Flight',t.slice(36,39).trim()+' '+(+t.slice(39,44).replace(/\D/g,'')||'')],['Seat',t.slice(48,52).replace(/^0+/,'')]]);
+  if(/^\((\d{2,4})\)/.test(t)){const p=[...t.matchAll(/\((\d{2,4})\)([^(]*)/g)].map(([,a,v])=>{const k=AI[a]||(/^31\d/.test(a)?'Net weight, kg':/^39\d/.test(a)?'Price':'Field '+a);if(/^1[1-7]$/.test(a)&&/^\d{6}$/.test(v))v=v.endsWith('00')?v.slice(2,4)+'/20'+v.slice(0,2):yymmdd(v);else if(/^3[19]\d\d$/.test(a))v=String(+v/10**+a[3]);return[k,v]});return mk('Product label (GS1)',p[0][0]+' '+p[0][1],p)}
+  if(r.format==='EAN-13'&&/^97[89]/.test(t))return mk('Book',t,[['ISBN',t]]);
+  if(/^(EAN|UPC)/.test(r.format)){const g=t.replace(/\D/g,'');return mk('Product',g,[['Product no.',g],/^76/.test(g)&&g.length===13&&['Registered in','Switzerland'],r.format==='EAN-13'&&g[0]==='0'&&['As UPC-A',g.slice(1)]].filter(Boolean))}
+  if(r.format==='DXFilmEdge')return mk('Film roll',t,[['DX number',t]]);
+  if(!t&&b?.length)return mk('Binary data',b.length+' bytes',[['Size',b.length+' bytes']]);
+  return mk(/^\d+$/.test(t)?'Number':'Text',t.split('\n')[0].slice(0,80),[['Value',t]]);
 }
 
-/* ───────── 5. Voting: one frame is never enough ───────── */
+/* ── Number plates: Switzerland, UK and the EU formats with the blue band of (EC) 2411/98 ── */
+const CANTON={AG:'Aargau',AI:'Appenzell Innerrhoden',AR:'Appenzell Ausserrhoden',BE:'Bern',BL:'Basel-Landschaft',BS:'Basel-Stadt',FR:'Fribourg',GE:'Geneva',GL:'Glarus',GR:'Graubünden',JU:'Jura',LU:'Lucerne',NE:'Neuchâtel',NW:'Nidwalden',OW:'Obwalden',SG:'St. Gallen',SH:'Schaffhausen',SO:'Solothurn',SZ:'Schwyz',TG:'Thurgau',TI:'Ticino',UR:'Uri',VD:'Vaud',VS:'Valais',ZG:'Zug',ZH:'Zurich'};
+const span=(a,b,f)=>Array.from({length:b-a+1},(_,i)=>f(a+i)).flat(), Lx=n=>'L'.repeat(n), Nx=n=>'N'.repeat(n), gap=t=>t.replace(/(\d)(?=[A-Z])|([A-Z])(?=\d)/g,'$& ');
+const pat=(id,name,s,ok=()=>true)=>({id,name,shapes:s.split(' '),ok,show:gap,rare:true});
+const FORMATS=[
+ {id:'CH',name:'Switzerland',shapes:span(1,6,n=>'LL'+Nx(n)),ok:t=>CANTON[t.slice(0,2)]&&t[2]!=='0',show:gap},
+ {id:'F',name:'France',shapes:['LLNNNLL'],ok:t=>!/[IOU]/.test(t),show:gap},{id:'I',name:'Italy',shapes:['LLNNNLL','LLNNNNN'],ok:t=>!/[IOQU]/.test(t),show:gap},
+ {id:'GB',name:'United Kingdom',shapes:['LLNNLLL'],ok:t=>!/[IQZ]/.test(t.slice(0,2)),show:t=>t.slice(0,4)+' '+t.slice(4)},
+ {id:'E',name:'Spain',shapes:['NNNNLLL','LNNNNLLL'],ok:t=>!/[AEIOUQ]/.test(t.slice(-3)),show:gap},
+ {id:'D',name:'Germany',shapes:span(2,5,l=>span(1,4,n=>[Lx(l)+Nx(n),Lx(l)+Nx(n)+'L'])),ok:t=>t.length<=8&&!/^[A-Z]+0/.test(t)&&!/\d[^EH\d]/.test(t),show:(t,g)=>{const l=t.search(/\d/),c=cut(t,g);return t.slice(0,c)+' '+t.slice(c,l)+' '+t.slice(l)}},
+ {id:'A',name:'Austria',shapes:span(1,2,l=>span(1,5,n=>span(1,3,e=>[Lx(l)+Nx(n)+Lx(e)]))),ok:t=>t.length>=5&&t.length<=8,show:gap},
+ pat('NL','Netherlands','NNLLLN NLLLNN LLNNNL LNNNLL LLLNNL NNLLLL LLLLNN NNLLNN LLNNLL NNNLLN NLLNNN'),pat('B','Belgium','NLLLNNN LLLNNN NNNLLL',t=>t.length<7||/^[1-9]/.test(t)),pat('L','Luxembourg','LLNNNN NNNN NNNNN'),
+ pat('P','Portugal','LLNNLL NNLLNN NNNNLL LLNNNN'),pat('DK','Denmark','LLNNNNN LLNNN'),pat('S','Sweden','LLLNNN LLLNNL'),pat('FIN','Finland','LLLNNN LLNNN'),pat('EST','Estonia','NNNLLL NNLLL'),pat('LV','Latvia','LLNNNN LLNNN LLNN'),pat('LT','Lithuania','LLLNNN NNNLL'),
+ pat('PL','Poland','LLNNNNN LLNNNNL LLNNNLL LLNLNNN LLNLLNN LLLNNNNN LLLNNNL LLLLNNN LLLNLNN LLLNNLN LLLNNLL LLLNNNN'),pat('CZ','Czechia','NLNNNNN NLLNNNN NNLNNNN'),pat('SK','Slovakia','LLNNNLL'),pat('H','Hungary','LLLNNN LLLLNNN'),pat('SLO','Slovenia','LLLNNN LLNNLLL LLLLNNN LLNNNLL'),pat('HR','Croatia','LLNNNLL LLNNNNLL LLNNNL LLNNNNL'),
+ pat('RO','Romania','LLNNLLL LNNLLL LNNNLLL'),pat('BG','Bulgaria','LLNNNNLL LNNNNLL',t=>/^[ABEKMHOPCTYX\d]+$/.test(t)),pat('GR','Greece','LLLNNNN',t=>/^[ABEZHIKMNOPTYX\d]+$/.test(t)),pat('CY','Cyprus','LLLNNN'),pat('M','Malta','LLLNNN'),
+ {...pat('IRL','Ireland',span(1,2,l=>span(1,6,n=>['NNN'+Lx(l)+Nx(n)])).join(' '),t=>/^[12]\d[12]/.test(t))}];
+const BANDS=new Set(FORMATS.map(f=>f.id).concat('UK'));
+const cut=(t,g)=>{const l=t.search(/\d/);let c=Math.min(3,l-1),m=-1;for(let i=1;i<l&&i<=3;i++)if(l-i<=2&&g&&g[i]>m){m=g[i];c=i}return c};
+function plate(rawText,gaps,band){
+  const t=rawText.toUpperCase().replace(/[^A-Z0-9]/g,''); if(t.length<3||t.length>9)return null; if(band==='UK')band='GB';
+  const g=gaps&&gaps.length===t.length?gaps:null, split=g&&g.length>2&&g[1]>g[2]*1.8&&g[1]>.3, hits=[];
+  for(const f of FORMATS){ if(band&&f.id!==band)continue; for(const s of f.shapes){ if(s.length!==t.length)continue; let o='',fix=0;
+    for(let i=0;i<s.length;i++){const c=t[i],isL=c>'9';if((s[i]==='L')===isL)o+=c;else{const m=(s[i]==='L'?L2:D2)[c];if(!m){fix=99;break}o+=m;fix++}}
+    if(fix>2||!f.ok(o,g))continue; let cost=fix+(f.rare?.5:0); if(f.id==='CH'&&split)cost+=.8;
+    if(f.id==='D'){const l=o.search(/\d/),c=cut(o,g),others=g?Math.min(...g.slice(1,l).filter((_,i)=>i+1!==c),9):9;if(!g||(l>2?g[c]<others*1.5:!split))cost+=.7}
+    hits.push({cost,fixes:fix,f,text:f.show(o,g),o}) }}
+  if(!hits.length)return null; hits.sort((a,b)=>a.cost-b.cost); const b=hits[0],tie=[...new Set(hits.filter(h=>h.cost===b.cost&&h.o===b.o).map(h=>h.f.name))];
+  const name=b.f.id==='CH'?'Switzerland, '+CANTON[b.o.slice(0,2)]:tie.length>4?'EU format, country not shown':tie.join(' or ');
+  return{kind:'plate',type:'Number plate',text:b.text,title:b.text,raw:b.o,fixes:b.fixes,band,name,fields:[['Plate',b.text],['Country',name],['Country band',band||'Not read']]};
+}
+/* ═════════ B. Finding text in the picture ═════════ */
+const work=document.createElement('canvas'), wctx=work.getContext('2d',{willReadFrequently:true});
+// dark connected shapes in a region of src, analysed at width W
+function shapes(src,sx,sy,sw,sh,W,r,minH,maxK=2.5){
+  const H=Math.round(W*sh/sw), n=W*H; work.width=W; work.height=H; wctx.drawImage(src,sx,sy,sw,sh,0,0,W,H);
+  const px=wctx.getImageData(0,0,W,H).data, g=new Uint8Array(n), I=new Uint32Array((W+1)*(H+1));
+  for(let i=0,p=0;i<n;i++,p+=4) g[i]=(px[p]*77+px[p+1]*150+px[p+2]*29)>>8;
+  for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=g[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
+  const dark=new Uint8Array(n);
+  for(let y=0;y<H;y++){const a=Math.max(0,y-r),b=Math.min(H,y+r+1);for(let x=0;x<W;x++){const c=Math.max(0,x-r),d=Math.min(W,x+r+1),m=(I[b*(W+1)+d]-I[a*(W+1)+d]-I[b*(W+1)+c]+I[a*(W+1)+c])/((b-a)*(d-c));dark[y*W+x]=g[y*W+x]<m-Math.max(9,m*.13)?1:0}}
+  const seen=new Uint8Array(n), st=new Int32Array(n), cs=[];
+  for(let i=0;i<n;i++){ if(!dark[i]||seen[i])continue; let t=0,area=0,x0=W,x1=0,y0=H,y1=0; st[t++]=i; seen[i]=1;
+    while(t){const p=st[--t],x=p%W,y=(p-x)/W; area++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(x>0&&dark[p-1]&&!seen[p-1]){seen[p-1]=1;st[t++]=p-1} if(x<W-1&&dark[p+1]&&!seen[p+1]){seen[p+1]=1;st[t++]=p+1}
+      if(y>0&&dark[p-W]&&!seen[p-W]){seen[p-W]=1;st[t++]=p-W} if(y<H-1&&dark[p+W]&&!seen[p+W]){seen[p+W]=1;st[t++]=p+W}}
+    const w=x1-x0+1,h=y1-y0+1,k=w/h; if(h<minH||h>H*.6||k<.1||k>maxK||area/(w*h)<.16||x0<1||y0<1||x1>W-2||y1>H-2)continue;
+    const put=(x,w)=>cs.push({x,y:y0,w,h,cx:x+w/2,cy:y0+h/2}); if(k<1.12||maxK>3)put(x0,w); else {
+      const parts=k<1.75?2:3; let from=x0; for(let q=1;q<=parts;q++){ let cut=x1+1;
+        if(q<parts){const mid=x0+w*q/parts,tol=w/parts*.3;let low=1e9;for(let x=mid-tol|0;x<mid+tol;x++){let s=Math.abs(x-mid)*.05;for(let y=y0;y<=y1;y++)s+=dark[y*W+x];if(s<low){low=s;cut=x}}}
+        put(from,cut-from); from=cut } } }
+  cs.sort((a,b)=>a.x-b.x); return {W,H,n,dark,cs,f:sw/W};
+}
+const med=a=>[...a].sort((p,q)=>p-q)[a.length>>1];
+
+/* number plates: a row of same-height glyphs on a closed light panel */
+function findPlates(src,sx,sy,sw,sh,W=640){
+  const{H,n,dark,cs,f}=shapes(src,sx,sy,sw,sh,W,Math.round(W/22),11), used=new Set(), rows=[];
+  for(const s of cs){ if(used.has(s))continue; const row=[s]; let last=s;
+    for(;;){ let best=null,bg=1e9; for(const c of cs){ if(c===last||used.has(c)||c.cx<=last.cx)continue; const gp=c.x-last.x-last.w,q=c.h/last.h;
+        if(gp>-.15*last.h&&gp<1.5*last.h&&q>.82&&q<1.22&&Math.abs(c.cy-last.cy)<.12*last.h+.3*(c.cx-last.cx)&&gp<bg){best=c;bg=gp}} if(!best)break; row.push(best); last=best }
+    // plate edges and band borders look like a tall thin I at either end
+    for(const at of[0,-1]){const c=row.at(at),m=med(row.map(c=>c.h));if(row.length>4&&c.w<c.h*.3&&(c.h>m*1.05||Math.abs(c.cy-row.at(at?-2:1).cy)>m*.07+.1*Math.abs(c.cx-row.at(at?-2:1).cx)))at?row.pop():row.shift()}
+    if(row.length>1&&row.length<10){row.forEach(c=>used.add(c));rows.push(row)} }
+  const info=rows.map(row=>({row,h:med(row.map(c=>c.h)),x0:row[0].x,x1:row.at(-1).x+row.at(-1).w,cy:med(row.map(c=>c.cy))})), out=[];
+  for(const A of info){ let lines=[A],top=A.cy-A.h/2,bot=A.cy+A.h/2,x0=A.x0,x1=A.x1;
+    const B=info.find(b=>b!==A&&b.cy>A.cy&&b.cy-A.cy<2*A.h&&b.cy-A.cy>.9*A.h&&b.h/A.h>.75&&b.h/A.h<1.33&&b.x0<A.x1+A.h&&b.x1>A.x0);
+    if(B&&A.row.length<=5&&A.row.length+B.row.length<=9){lines=[A,B];bot=B.cy+B.h/2;x0=Math.min(x0,B.x0);x1=Math.max(x1,B.x1)}
+    const count=lines.reduce((s,l)=>s+l.row.length,0); if(count<4||count>9)continue;
+    const h=A.h,first=A.row[0],tilt=Math.abs(A.row.at(-1).cy-first.cy),bx0=Math.max(0,x0-2.6*h|0),bx1=Math.min(W-1,x1+2.6*h|0),by0=Math.max(0,top-1.2*h-tilt|0),by1=Math.min(H-1,bot+1.2*h+tilt|0);
+    const mark=new Uint8Array(n),st=[]; let p0=-1,panel=null; for(let k=2;k<h*.35&&p0<0;k++){const y=first.y-k|0,x=first.cx|0;if(y>0&&!dark[y*W+x])p0=y*W+x}
+    if(p0>=0){let a=W,b=0,c=H,d=0,open=false;st.push(p0);mark[p0]=1;while(st.length){const p=st.pop(),x=p%W,y=(p-x)/W;if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>d)d=y;if(x<=bx0||x>=bx1||y<=by0||y>=by1){open=true;break}for(const q of[p-1,p+1,p-W,p+W])if(!dark[q]&&!mark[q]){mark[q]=1;st.push(q)}}
+      const pw=b-a+1,ph=d-c+1;if(!open&&pw/ph>1.2&&pw/ph<8&&pw>=.85*(x1-x0)&&ph>=.95*(bot-top))panel=[a,c,pw,ph]}
+    const up=b=>({x:sx+b.x*f,y:sy+b.y*f,w:b.w*f,h:b.h*f}), box=panel||[x0-h*.3,top-h*.25,x1-x0+h*.6,bot-top+h*.5];
+    out.push({count,panel:!!panel,h:h*f,lines:lines.map(l=>l.row.map(up)),box:{x:sx+box[0]*f,y:sy+box[1]*f,w:box[2]*f,h:box[3]*f},score:(panel?10:0)-Math.abs(count-7)+h/H*5}) }
+  return out.sort((a,b)=>b.score-a.score);
+}
+
+/* MRZ: 1 to 3 long, evenly spaced, left-aligned lines. The "<" signs are recognised by shape, not by OCR */
+function findMrz(src,sx,sy,sw,sh,W=1200){
+  W=Math.min(W,Math.round(sw)); const S=shapes(src,sx,sy,sw,sh,W,Math.round(W/45),5,12),{H,dark,cs,f}=S, used=new Set(), rows=[];
+  const ink=(c,a,b,d,e)=>{let s=0,n=0;for(let y=Math.floor(c.y+c.h*d);y<c.y+c.h*e;y++)for(let x=Math.floor(c.x+c.w*a);x<c.x+c.w*b;x++){s+=dark[y*W+x];n++}return n?s/n:0};
+  const chev=c=>c.w>c.h*.45&&ink(c,0,.28,0,.24)<.12&&ink(c,0,.28,.78,1)<.12&&ink(c,.68,1,.4,.62)<.2&&ink(c,0,.35,.36,.66)>.3&&ink(c,.4,.6,.4,.6)<.45;
+  for(const s of cs){ if(used.has(s))continue; const row=[s]; let last=s,cap=s.h;
+    for(let i=cs.indexOf(s)+1;i<cs.length;i++){ const c=cs[i]; if(used.has(c)||c.cx<=last.cx+cap*.3)continue; if(c.x-last.x-last.w>5*cap)break;
+      if(Math.abs(c.cy-last.cy)<.3*cap+.05*(c.cx-last.cx)&&c.h<cap*1.45&&c.h>cap*.5){row.push(c);last=c;cap=Math.max(cap*.97,c.h)} }
+    if(row.length>=6){row.forEach(c=>used.add(c));rows.push(row)} }
+  const info=rows.map(all=>{ const slim=all.filter(c=>c.w<c.h*1.25); if(slim.length<5)return null;
+    const ds=slim.slice(1).map((c,i)=>c.cx-slim[i].cx),p0=med(ds),one=ds.filter(d=>d<p0*1.4&&d>p0*.6); let p=one.reduce((a,b)=>a+b,0)/one.length,k=0,o=0; const at=[0]; ds.forEach(d=>{k+=Math.max(1,Math.round(d/p));at.push(k)});
+    for(let z=0;z<4;z++){ // least-squares grid: one broken glyph must not shift the rest of the line
+      const n=slim.length,ma=at.reduce((a,b)=>a+b)/n,mc=slim.reduce((a,c)=>a+c.cx,0)/n;let u=0,w=0;slim.forEach((c,i)=>{u+=(at[i]-ma)*(c.cx-mc);w+=(at[i]-ma)**2});p=u/w||p;o=mc-ma*p;slim.forEach((c,i)=>at[i]=Math.round((c.cx-o)/p))}
+    const cells=new Map(),set=(i,c)=>{const q=cells.get(i);if(!q||q.w*q.h<c.w*c.h)cells.set(i,c)};
+    for(const c of all){const a=Math.ceil((c.x-o)/p+.25),b=Math.floor((c.x+c.w-o)/p-.25); if(b<=a)set(Math.round((c.cx-o)/p),c); else for(let i=a;i<=b;i++){ // touching glyphs: cut along the grid
+        const l=Math.max(c.x,o+(i-.5)*p),r=Math.min(c.x+c.w,o+(i+.5)*p);set(i,{x:l,y:c.y,w:r-l,h:c.h,cx:(l+r)/2,cy:c.cy})}}
+    const first=Math.min(...cells.keys()),list=[...cells].sort((a,b)=>a[0]-b[0]),row=list.map(x=>x[1]),idx=list.map(x=>x[0]-first);
+    return{row,p,at:idx,n:idx.at(-1)+1,h:med(row.map(c=>c.h)),x0:row[0].x,x1:last(row),y:row[0].cy,even:one.length/ds.length}}).filter(r=>r&&r.even>.6);
+  function last(r){return r.at(-1).x+r.at(-1).w}
+  const long=info.filter(r=>r.n>=27&&r.n<=45&&r.p>r.h*.6&&r.p<r.h*2).sort((a,b)=>a.y-b.y), out=[];
+  for(const a of long){ if(a.done)continue; const g=[a]; a.done=true;
+    for(const b of long)if(!b.done&&g.length<3&&Math.abs(b.p/a.p-1)<.1&&Math.abs(b.x0-a.x0)<3*a.p){const dy=b.y-g.at(-1).y;if(dy>a.p*.9&&dy<a.p*3.4){g.push(b);b.done=true}}
+    if(g.length===2&&Math.max(...g.map(r=>r.n))<=31){const s=info.find(r=>!r.done&&r.n>=7&&r.n<=10&&Math.abs(r.p/a.p-1)<.15&&Math.abs(r.x0-a.x0)<2*a.p&&a.y-r.y>a.p*.9&&a.y-r.y<a.p*3.4);if(s)g.unshift(s)}
+    const mx=Math.max(...g.map(r=>r.n)),T=mx<=31?30:mx<=37?36:44, up=b=>({x:sx+b.x*f,y:sy+b.y*f,w:b.w*f,h:b.h*f});
+    const hs=g.flatMap(r=>r.row.map(c=>c.h)).sort((a,b)=>a-b),cap=hs[hs.length*.9|0],small=c=>c.h<cap*.86&&c.w>c.h*.35&&ink(c,0,.25,0,.2)<.25&&ink(c,0,.25,.8,1)<.25&&ink(c,.7,1,.42,.6)<.35;
+    const lines=g.map(r=>{const t=r.n<12?9:T,at=new Map();r.row.forEach((c,i)=>{const q=at.get(r.at[i]);if(r.at[i]<t&&(!q||q.w*q.h<c.w*c.h))at.set(r.at[i],c)});const cells=[...at].map(([i,c])=>({i,fill:chev(c)||small(c),b:up(c)}));return{n:t,cells}});
+    const fills=lines.reduce((s,l)=>s+l.cells.filter(c=>c.fill).length,0); if(fills<2)continue;
+    const x0=Math.min(...g.map(r=>r.x0)),x1=Math.max(...g.map(r=>r.x1)),ys=g.flatMap(r=>r.row.map(c=>c.y)),ye=g.flatMap(r=>r.row.map(c=>c.y+c.h)),y0=Math.min(...ys);
+    out.push({T,lines,h:a.h*f,box:{x:sx+x0*f,y:sy+y0*f,w:(x1-x0)*f,h:(Math.max(...ye)-y0)*f}}) }
+  return out.sort((a,b)=>b.lines.length-a.lines.length);
+}
+
+/* cut glyphs out, straighten, clean, and set them on one line for the OCR engine */
+function strip(src,rows){
+  const G=64, cells=[], gaps=[]; let nth=0;
+  for(const row of rows){ const n=row.length,X=row.map(c=>c.x+c.w/2),Y=row.map(c=>c.y+c.h/2),mx=X.reduce((a,b)=>a+b)/n,my=Y.reduce((a,b)=>a+b)/n; let sxy=0,sxx=0; X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2});
+    const ang=n>2?Math.atan2(sxy,sxx):0,h=[...row.map(c=>c.h)].sort((a,b)=>a-b)[n>>1],k=G/h,L=row[0].x-h*.4,R=row.at(-1).x+row.at(-1).w+h*.4,c=document.createElement('canvas'),top=Math.min(...row.map(c=>c.y))-h,bot=Math.max(...row.map(c=>c.y+c.h))+h;
+    c.width=Math.ceil((R-L)*k);c.height=Math.ceil(G*1.5);const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.translate(c.width/2,c.height/2);x.rotate(-ang);x.scale(k,k);x.translate(-(L+R)/2,-(my+((L+R)/2-mx)*Math.tan(ang)));x.drawImage(src,L-h,top,R-L+2*h,bot-top,L-h,top,R-L+2*h,bot-top);
+    row.forEach((b,i)=>{const cx=c.width/2+((X[i]-(L+R)/2)*Math.cos(ang))*k,w=b.w*k+6,p=row[i-1];gaps.push(i?(b.x-p.x-p.w)/h:nth?99:0);cells.push({c,x:Math.max(0,cx-w/2),w,h:c.height})}); nth++ }
+  const out=document.createElement('canvas'),pad=24,sp=9; out.width=Math.ceil(cells.reduce((s,c)=>s+c.w+sp,2*pad));out.height=G*1.5+2*pad; const o=out.getContext('2d',{willReadFrequently:true});o.fillStyle='#fff';o.fillRect(0,0,out.width,out.height); let x=pad; const mid=[];
+  for(const c of cells){ const w=Math.max(1,Math.ceil(Math.min(c.w,c.c.width-c.x))),im=c.c.getContext('2d').getImageData(c.x|0,0,w,c.h),d=im.data,hist=new Uint32Array(256);
+    for(let i=0;i<d.length;i+=4){const v=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;d[i]=v;const yy=(i/4/w)|0;if(yy>G*.2&&yy<G*1.3)hist[v]++}
+    let tot=0,sum=0,wb=0,sb=0,bv=-1,th=128;hist.forEach((q,i)=>{tot+=q;sum+=q*i});for(let i=0;i<256;i++){wb+=hist[i];if(!wb)continue;const wf=tot-wb;if(!wf)break;sb+=i*hist[i];const m=sb/wb-(sum-sb)/wf,v=wb*wf*m*m;if(v>bv){bv=v;th=i}}
+    for(let i=0;i<d.length;i+=4){const yy=(i/4/w)|0,v=yy<G*.17||yy>G*1.33?255:Math.max(0,Math.min(255,(d[i]-th)*5+128));d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}
+    o.putImageData(im,x|0,pad); mid.push(x+w/2); x+=c.w+sp }
+  return{canvas:out,gaps,mid};
+}
+
+/* the country letter in the blue band left of a plate */
+function bandCrop(src,hit){
+  const g=hit.lines[0][0],h=g.h,x=Math.max(0,g.x-1.9*h),y0=Math.max(0,hit.box.y-h*.25),w=Math.floor(g.x-h*.06-x),H=Math.floor(hit.box.h+h*.5); if(w<8||H<12)return null;
+  const c=document.createElement('canvas');c.width=w;c.height=H;const k=c.getContext('2d',{willReadFrequently:true});k.drawImage(src,x,y0,w,H,0,0,w,H);const d=k.getImageData(0,0,w,H).data; let a=w,b=-1,t=H,e=0,n=0;
+  const col=new Uint16Array(w);for(let y=0;y<H;y++)for(let i=0;i<w;i++){const p=(y*w+i)*4;if(d[p+2]>d[p]+35&&d[p+2]>d[p+1]+18)col[i]++} for(let i=0;i<w;i++)if(col[i]>H*.3){if(i<a)a=i;b=i;n++} if(n<h*.18)return null;
+  for(let y=0;y<H;y++){let s=0;for(let i=a;i<=b;i++){const p=(y*w+i)*4;if(d[p+2]>d[p]+35)s++}if(s>(b-a)*.3){if(y<t)t=y;e=y}}
+  const bw=b-a+1,bh=e-t+1,cy=t+bh*.56,ch=bh*.42,s=64/(ch*.75),o=document.createElement('canvas');o.width=Math.ceil(bw*s)+60;o.height=Math.ceil(ch*s)+40;const q=o.getContext('2d',{willReadFrequently:true});q.fillStyle='#000';q.fillRect(0,0,o.width,o.height);q.drawImage(c,a+bw*.08,cy,bw*.84,ch,30+bw*s*.08,20,bw*.84*s,ch*s);
+  const im=q.getImageData(0,0,o.width,o.height),m=im.data;let hi=0;for(let i=0;i<m.length;i+=4)hi=Math.max(hi,m[i]);for(let i=0;i<m.length;i+=4){const v=Math.max(0,Math.min(255,255-(m[i]-hi*.6)*5-128));m[i]=m[i+1]=m[i+2]=v}q.putImageData(im,0,0);return o;
+}
+/* ═════════ C. Engines: zxing (codes) in a worker, Tesseract (text) ═════════ */
+const $=id=>document.getElementById(id), video=$('video'), over=$('over');
+const ZX='https://cdn.jsdelivr.net/npm/zxing-wasm@2.2.4/dist/';
+const decoderSource=`importScripts('${ZX}iife/reader/index.js');
+ZXingWASM.prepareZXingModule({overrides:{locateFile:(p,x)=>p.endsWith('.wasm')?'${ZX}reader/'+p:x+p}});
+onmessage=async e=>{const{id,buf,w,h}=e.data;try{const r=await ZXingWASM.readBarcodes(new ImageData(new Uint8ClampedArray(buf),w,h),{tryHarder:true,maxNumberOfSymbols:12,textMode:'HRI'});
+postMessage({id,out:r.filter(x=>x.isValid!==false&&x.format&&x.format!=='None').map(x=>({text:x.text,format:x.format,bytes:x.bytes&&new Uint8Array(x.bytes),position:JSON.parse(JSON.stringify(x.position||null))}))})}catch(err){postMessage({id,error:String(err&&err.message||err)})}}`;
+let decoder=null, codeState='loading', jobs=new Map(), jobId=0;
+function startDecoder(){ try{decoder=new Worker(URL.createObjectURL(new Blob([decoderSource],{type:'text/javascript'})));
+  decoder.onmessage=e=>{const j=jobs.get(e.data.id);jobs.delete(e.data.id);if(e.data.error){codeState='failed';j?.no(Error(e.data.error))}else{codeState='ready';j?.ok(e.data.out)}};
+  decoder.onerror=()=>{codeState='failed';jobs.forEach(j=>j.no(Error('code reader')));jobs.clear()}}catch{codeState='failed'} }
+startDecoder();
+const codesIn=im=>new Promise((ok,no)=>{if(!decoder||codeState==='failed')return no(Error('The code reader did not load. Check your connection and reload.'));const id=++jobId;jobs.set(id,{ok,no});decoder.postMessage({id,buf:im.data.buffer,w:im.width,h:im.height},[im.data.buffer])});
+
+let ocr=null, ocrState='idle', psm='';
+function engine(){ if(ocr)return ocr; ocrState='loading';
+  ocr=(async()=>{ if(!self.Tesseract)throw Error('The text reader did not load. Check your connection and reload.');
+    const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(ocrState==='loading'&&m.progress<1)say('Loading text reader '+Math.round(m.progress*100)+'%')}});
+    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'}); ocrState='ready'; return w})();
+  ocr.catch(()=>{ocr=null;ocrState='failed'}); return ocr }
+async function recognise(canvas,mode='7'){const w=await engine();if(psm!==mode){await w.setParameters({tessedit_pageseg_mode:mode});psm=mode}return(await w.recognize(canvas)).data}
+
+/* ═════════ D. Readers ═════════ */
+const bandMemo=new Map();
+async function readPlate(src,hit){
+  const s=strip(src,hit.lines), data=await recognise(s.canvas), t=data.text.replace(/[^A-Z0-9]/g,''); if(t.length<hit.count)return null; // a short reading is worse than none
+  let band=bandMemo.get(t); if(!band){const c=hit.panel||hit.count>5?bandCrop(src,hit):null; if(c)for(const mode of['10','8']){const b=(await recognise(c,mode)).text.replace(/[^A-Z]/g,'');if(BANDS.has(b)&&plate(t,s.gaps,b)){band=b;if(bandMemo.size>50)bandMemo.clear();bandMemo.set(t,b);break}}}
+  const p=(band&&plate(t,s.gaps,band))||plate(t,s.gaps); if(!p)return null;
+  if(!hit.panel&&!p.band&&(p.fixes||data.confidence<70))return null;
+  return{...p,conf:data.confidence,weak:t.length>hit.count||!hit.panel||data.confidence<35};
+}
+// returns one array of characters per line; null where a character could not be read
+async function readMrzLines(src,hit){ const out=[];
+  for(const l of hit.lines){ const row=Array(l.n).fill('<'), solid=l.cells.filter(c=>!c.fill); if(solid.length<2)return null; solid.forEach(c=>row[c.i]=null);
+    const s=strip(src,[solid.map(c=>c.b)]), d=await recognise(s.canvas), t=d.text.replace(/[^A-Z0-9]/g,'');
+    if(t.length===solid.length)solid.forEach((c,i)=>row[c.i]=t[i]);
+    else (d.symbols||[]).forEach(y=>{const x=(y.bbox.x0+y.bbox.x1)/2;let b=0;s.mid.forEach((m,i)=>{if(Math.abs(m-x)<Math.abs(s.mid[b]-x))b=i});if(Math.abs(s.mid[b]-x)<22&&/^[A-Z0-9]$/.test(y.text))row[solid[b].i]=y.text});
+    out.push(row) }
+  return out }
+let pool=null; // votes per character position, added up over frames
+function voteMrz(rows,need){ const key=rows.map(r=>r.length).join(), now=Date.now(); if(!pool||pool.key!==key||now-pool.t>4000)pool={key,n:0,v:rows.map(r=>r.map(()=>({})))}; pool.t=now; pool.n++;
+  rows.forEach((r,i)=>r.forEach((c,j)=>{if(c)pool.v[i][j][c]=(pool.v[i][j][c]||0)+1}));
+  const now1=rows.map(r=>r.map(c=>c||'?').join('')), all=pool.v.map(r=>r.map(o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]?.[0]||'?').join(''));
+  for(const t of[all,now1]){if(t.some(l=>l.includes('?')))continue;const m=mrz(t);if(m?.valid){pool.hits=(pool.hits||0)+1;if(pool.hits>=(m.weak?3:need)){pool=null;return m}return null}} if(pool.n>25)pool=null; return null }
 let votes=[];
-function vote(p){
-  const now=Date.now(); votes=votes.filter(v=>now-v.t<4000); if(!p)return;
-  if(p.conf<35){if(p.fixes)return;p.weak=true}
-  votes.push({...p,t:now}); const same=votes.filter(v=>v.text===p.text), need=p.weak?3:p.fixes||p.conf<70?3:2;
-  say('Reading '+p.text); if(same.length>=need)add(p,same.length);
-}
-const near=(a,b)=>{a=a.replace(/ /g,'');b=b.replace(/ /g,'');if(a.length!==b.length){if(a.length<b.length)[a,b]=[b,a];let j=0;for(const c of a)if(c===b[j])j++;return j===b.length&&a.length-j<3}let d=0;for(let i=0;i<a.length;i++)d+=a[i]!==b[i];return d<2};
+function votePlate(p){ const now=Date.now(); votes=votes.filter(v=>now-v.t<4000); if(!p||(p.conf<35&&p.fixes))return; const b=votes.find(v=>v.band&&v.raw!==p.raw&&near(v.raw,p.raw));if(b&&!p.band)return;votes.push({...p,t:now}); const same=votes.filter(v=>v.text===p.text); say('Reading '+p.text);
+  if(same.length>=(p.weak||p.fixes||p.conf<70?3:2))add(same.find(v=>v.band)||p,same.length) }
+const seenCode=new Map(), CHECKED=/^(QRCode|MicroQRCode|rMQRCode|DataMatrix|Aztec|PDF417|MaxiCode|EAN-13|EAN-8|UPC-A|Code128)$/;
+async function gotCode(r,sure){ const k=r.format+r.text, now=Date.now(); if(!sure&&!CHECKED.test(r.format)){const l=seenCode.get(k);seenCode.set(k,now);if(seenCode.size>200)seenCode.clear();if(!l||now-l>3000||r.text.length<3)return null} const x=await code(r); add(x); return x }
 
-/* ───────── 6. The log ───────── */
-let log=load('plates',[]), opt={country:'auto',keep:'0',sound:true,...load('plateOptions',{})}, undo=null;
-let recent=new Map(); // id -> {t,votes} for what is in front of the camera now
-const prune=()=>{const d=+opt.keep;if(d){const n=log.length;log=log.filter(e=>Date.now()-e.last<d*864e5);if(log.length!==n)save('plates',log)}};
-function add(p,count){
-  const now=Date.now(), hit=log.find(e=>e.text===p.text);
-  if(hit){ const r=recent.get(hit.id); if(now-hit.last>60000){hit.seen++;beep()} hit.last=now; recent.set(hit.id,{t:now,votes:(r?.votes||0)+1});
-    log=[hit,...log.filter(e=>e!==hit)]; say('Logged '+p.text); return commit() }
-  // one character different from the plate just logged: same car, so keep the reading seen more often
-  for(const[id,r]of recent){const e=log.find(x=>x.id===id); if(!e||now-r.t>8000||e.fixed||!near(e.text,p.text))continue;
-    if(count>r.votes+1||p.text.length>e.text.length){Object.assign(e,{text:p.text,id2:p.id,name:p.name,last:now});recent.set(id,{t:now,votes:count});commit()} return }
-  const e={id:now+'-'+Math.random().toString(36).slice(2,6),text:p.text,id2:p.id,name:p.name,first:now,last:now,seen:1};
-  log.unshift(e); recent.set(e.id,{t:now,votes:count}); say('Logged '+p.text); beep(); commit();
-}
-const commit=()=>{save('plates',log);draw()};
-const when=t=>{const d=new Date(t),same=d.toDateString()===new Date().toDateString();return (same?'Today':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+/* ═════════ E. Results ═════════ */
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Could not save: storage is full or blocked')}};
+let opt={sound:true,keepdocs:false,keep:'0',...load('saio-options',{})}, log=load('saio-results',[]), tab='all', undo=null; const recent=new Map();
+const prune=()=>{const d=+opt.keep;if(d)log=log.filter(e=>Date.now()-e.last<d*864e5)};
+const commit=()=>{store('saio-results',log.filter(e=>opt.keepdocs||!['doc','seal'].includes(e.kind)).slice(0,2000));draw()};
+const near=(a,b)=>{if(a.length!==b.length){if(a.length<b.length)[a,b]=[b,a];let j=0;for(const c of a)if(c===b[j])j++;return j===b.length&&a.length-j<3}let d=0;for(let i=0;i<a.length;i++)d+=a[i]!==b[i];return d<2};
+const keyOf=x=>x.kind+'|'+(x.kind==='doc'?(x.fields.find(f=>/no\.$/.test(f[0]))?.[1]||x.raw):x.raw);
+function add(x,count=1){ const now=Date.now(), key=keyOf(x), hit=log.find(e=>keyOf(e)===key);
+  if(hit){ if(now-hit.last>30000){hit.seen++;beep()} hit.last=now; if(x.band&&!hit.band&&!hit.fixed)Object.assign(hit,{band:x.band,name:x.name,title:x.title,fields:x.fields}); const r=recent.get(hit.id); recent.set(hit.id,{t:now,votes:(r?.votes||0)+1}); if(log[0]!==hit)log=[hit,...log.filter(e=>e!==hit)]; say(hit.type+': '+hit.title); return commit() }
+  if(x.kind==='plate')for(const[id,r]of recent){const e=log.find(y=>y.id===id);if(!e||e.kind!=='plate'||now-r.t>15000||e.fixed||!near(e.raw,x.raw))continue;const edge=/^[I1L]/.test(x.raw)&&x.raw.slice(1)===e.raw||/[I1L]$/.test(x.raw)&&x.raw.slice(0,-1)===e.raw;if(!(e.band&&!x.band)&&(count>r.votes+1||(x.band&&!e.band)||(x.raw.length>e.raw.length&&!edge))){Object.assign(e,pick(x),{last:now});recent.set(id,{t:now,votes:count});commit()}return}
+  const e={id:now+'-'+Math.random().toString(36).slice(2,7),...pick(x),first:now,last:now,seen:1}; log.unshift(e); recent.set(e.id,{t:now,votes:count}); if(recent.size>100)recent.delete(recent.keys().next().value); say(e.type+': '+e.title); beep(); commit() }
+const pick=({kind,type,title,raw,fields,url,face,band,name})=>({kind,type,title,raw,fields,url,face,band,name});
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-function draw(){
-  const q=$('q').value.toUpperCase().replace(/[^A-Z0-9]/g,''), list=log.filter(e=>e.text.replace(/ /g,'').includes(q));
-  $('log').replaceChildren(...list.slice(0,300).map(e=>{
-    const li=el('li'), b=el('button','plate'), m=el('div','meta'), x=el('button','del','×');
-    if(e.id2)b.append(el('i','',e.id2==='F'?'F/I':e.id2)); b.append(el('b','',e.text)); b.setAttribute('aria-label','Correct '+e.text); b.onclick=()=>fix(e);
-    m.append(el('div','',e.name),el('div','',when(e.last)+(e.seen>1?', seen '+e.seen+' times':'')));
-    x.setAttribute('aria-label','Delete '+e.text); x.onclick=()=>{const old=log;log=log.filter(y=>y!==e);commit();toast('Deleted '+e.text,()=>{log=old;commit()})};
-    li.append(b,m,x); return li }));
-  $('none').hidden=list.length>0;
-  $('none').textContent=log.length?'No plate matches that search.':'No plates logged yet. Plates appear here with the time they were read. Tap one to correct it.';
-}
-function fix(e){const d=$('edit'),i=$('etext');i.value=e.text;d.returnValue='';d.showModal();
-  d.onclose=()=>{const v=i.value.toUpperCase().replace(/[^A-Z0-9ÄÖÜ -]/g,'').trim();if(d.returnValue==='yes'&&v&&v!==e.text){const p=parse(v,null,opt.country,false);e.text=v;e.id2=p?.id||'';e.name=p?.name||'Corrected by hand';e.fixed=true;commit()}}}
-let tt; function toast(s,u){const t=$('toast');t.firstChild.textContent=s;undo=u||null;t.lastChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+const when=t=>{const d=new Date(t);return(d.toDateString()===new Date().toDateString()?'Today':d.toLocaleDateString(undefined,{day:'numeric',month:'short'}))+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})};
+const ICON={plate:'<rect x="2" y="7" width="20" height="10" rx="2"/><path d="M6 10v4M10 10h3v4h-3zM17 10v4"/>',doc:'<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M13 9h6M13 12h6M5 16h14"/>',seal:'<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',code:'<path d="M3 5v14M7 5v14M10 5v14M15 5v14M18 5v14M21 5v14"/>'};
+const TABS=[['all','All'],['code','Codes'],['plate','Plates'],['doc','Documents'],['seal','Seals']];
+function draw(){ const q=$('q').value.toLowerCase().replace(/\s/g,''), list=log.filter(e=>(tab==='all'||e.kind===tab)&&(!q||[e.title,e.type,e.raw,...e.fields.flat()].join('|').toLowerCase().replace(/\s/g,'').includes(q)));
+  $('tabs').replaceChildren(...TABS.map(([k,n])=>{const c=k==='all'?log.length:log.filter(e=>e.kind===k).length,b=el('button','',n+(c?' '+c:''));b.setAttribute('aria-pressed',tab===k);b.onclick=()=>{tab=k;draw()};return b}));
+  $('list').replaceChildren(...list.slice(0,200).map(e=>{const li=el('li'),b=el('button','item'),s=el('span');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICON[e.kind]+'</svg>';s.append(el('b','',e.title),el('small','',(e.kind==='plate'?e.name:e.type)+' · '+when(e.last)+(e.seen>1?' · '+e.seen+'×':'')));b.append(s);b.onclick=()=>show(e);li.append(b);return li}));
+  $('none').hidden=list.length>0; $('none').textContent=log.length?'Nothing matches.':'Nothing scanned yet. Results show up here by themselves.' }
+let open=null;
+function show(e){ open=e;const d=$('info'),link=e.url&&/^https?:/i.test(e.url); d.querySelector('h2').textContent=e.title; d.querySelector('p').textContent=e.type+', first read '+when(e.first);
+  $('face').hidden=!e.face; if(e.face)$('face').src=e.face; else $('face').removeAttribute('src');
+  d.querySelector('dl').replaceChildren(...e.fields.map(([k,v])=>{const r=el('div');r.append(el('dt','',k),el('dd','',v));return r})); d.querySelector('pre').textContent=e.raw; d.querySelector('details').open=false;
+  $('iopen').hidden=!link; $('iedit').hidden=e.kind!=='plate'; if(!d.open)d.showModal() }
+$('iclose').onclick=()=>$('info').close();
+$('iopen').onclick=()=>window.open(open.url,'_blank','noopener');
+$('icopy').onclick=async()=>{try{await navigator.clipboard.writeText(open.kind==='code'?open.raw:open.fields.map(f=>f.join(': ')).join('\n'));$('icopy').textContent='Copied';setTimeout(()=>$('icopy').textContent='Copy',1500)}catch{toast('Copying was blocked')}};
+$('idel').onclick=()=>{const old=log;log=log.filter(e=>e!==open);$('info').close();commit();toast('Deleted',()=>{log=old;commit()})};
+$('iedit').onclick=()=>{const e=open,d=$('edit');$('info').close();$('etext').value=e.title;d.returnValue='';d.showModal();d.onclose=()=>{const v=$('etext').value.toUpperCase().replace(/[^A-Z0-9ÄÖÜ -]/g,'').trim();if(d.returnValue!=='yes'||!v||v===e.title)return;const p=plate(v);Object.assign(e,{title:v,raw:v.replace(/[ -]/g,''),name:p?.name||'Corrected by hand',fixed:true});e.fields=[['Plate',v],['Country',e.name],['Corrected','By hand']];commit()}};
+let tt;function toast(s,u){const t=$('toast');t.firstChild.textContent=s;undo=u||null;t.lastChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
 $('toast').lastChild.onclick=()=>{undo?.();$('toast').hidden=true};
-let actx; function beep(){if(!opt.sound||!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.value=1180;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.15)}
-const say=s=>{const e=$('status');if(e.textContent!==s)e.textContent=s;e.hidden=!s};
+let actx;function beep(){if(!opt.sound||!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.value=1180;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.15)}
+let saidAt=0;const say=s=>{const e=$('status');if(e.textContent!==s)e.textContent=s;e.hidden=!s;saidAt=Date.now()};
 
-/* ───────── 7. Camera loop ───────── */
-let stream=null, running=false, busy=false, lastHit=0, turn=0, zoomAt=0, wake=null, timer=0;
+/* ═════════ F. Camera: all readers look at every scene, nothing to choose ═════════ */
+let stream=null,running=false,busy=false,coding=false,tick=0,turn=0,timer=0,mrzAt=0,codeAt=0,boxes={};
 async function start(){
   const fail=m=>{$('msg').textContent=m;$('start').hidden=false;$('tools').hidden=true;say('')};
-  if(!navigator.mediaDevices?.getUserMedia)return fail(isSecureContext?'This browser gives the page no camera. Use Photo below instead.':'The camera only works over HTTPS. Open this page from an https:// address.');
+  if(!navigator.mediaDevices?.getUserMedia)return fail(isSecureContext?'This browser gives the page no camera. Use Photo at the top instead.':'The camera only works over HTTPS. Open this page from an https:// address.');
   try{actx??=new(self.AudioContext||self.webkitAudioContext)();actx.resume()}catch{}
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
-  catch(e){return fail(e.name==='NotAllowedError'?'Camera access is off. In Safari, open the page menu, choose Website Settings and allow Camera, then try again.':'The camera could not start: '+e.message)}
-  video.srcObject=stream; try{await video.play()}catch{}
-  $('start').hidden=true; $('tools').hidden=false; running=true; $('pause').textContent='Pause'; say('Starting');
-  const tr=stream.getVideoTracks()[0], cap=tr.getCapabilities?.()||{};
-  tr.onended=()=>{running=false;fail('The camera was stopped. Start it again to keep scanning.')};
-  $('torch').hidden=!cap.torch; $('torch').setAttribute('aria-pressed','false');
-  const z=cap.zoom?[1,2,3].filter(v=>v>=cap.zoom.min&&v<=cap.zoom.max):[]; $('zoom').hidden=z.length<2; zoomAt=0; $('zoom').textContent=(z[0]||1)+'×';
-  $('zoom').onclick=async()=>{zoomAt=(zoomAt+1)%z.length;try{await tr.applyConstraints({advanced:[{zoom:z[zoomAt]}]});$('zoom').textContent=z[zoomAt]+'×'}catch{}};
-  $('torch').onclick=async()=>{const on=$('torch').getAttribute('aria-pressed')!=='true';try{await tr.applyConstraints({advanced:[{torch:on}]});$('torch').setAttribute('aria-pressed',on);$('torch').textContent=on?'Light off':'Light'}catch{}};
-  try{wake=await navigator.wakeLock?.request('screen')}catch{}
-  engine().then(()=>say('Looking for a plate'),e=>say(e.message||'The text reader could not load'));
-  clearTimeout(timer); loop();
-}
-const frame=document.createElement('canvas'), fctx=frame.getContext('2d');
-function view(){ // part of the video that is visible on screen
-  const r=$('cam').getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,k=Math.max(r.width/vw,r.height/vh),w=r.width/k,h=r.height/k;
-  return{k,x:(vw-w)/2,y:(vh-h)/2,w,h,cw:r.width,ch:r.height}}
-function loop(){
-  if(!running)return; const t0=performance.now();
-  if(video.videoWidth&&!document.hidden){
-    const v=view(), hits=detect(video,v.x,v.y,v.w,v.h), hit=hits[0]?.panel?hits[0]:hits[turn++%Math.min(3,hits.length||1)]; mark(v,hits[0]?.panel?hit:null);
-    if(hit){lastHit=Date.now();
-      if(!busy&&ocrState==='ready'){busy=true; const b=hit.box,p=hit.h*2.5; // freeze the plate area so a moving car cannot smear the crop
-        const fx=Math.max(0,b.x-p),fy=Math.max(0,b.y-p); frame.width=Math.ceil(Math.min(video.videoWidth-fx,b.w+2*p));frame.height=Math.ceil(Math.min(video.videoHeight-fy,b.h+2*p));
-        fctx.drawImage(video,fx,fy,frame.width,frame.height,0,0,frame.width,frame.height);
-        const own=detect(frame,0,0,frame.width,frame.height,Math.max(320,Math.min(900,frame.width)))[0];
-        (own?read(frame,own):Promise.resolve(null)).then(r=>running&&vote(r)).catch(e=>console.error(e)).finally(()=>busy=false)}}
-    else if(ocrState==='ready'&&Date.now()-lastHit>1500)say('Looking for a plate');
-  }
-  timer=setTimeout(loop,Math.max(30,110-(performance.now()-t0)));
-}
-function mark(v,hit){
-  const d=Math.min(3,devicePixelRatio||1),W=Math.round(v.cw*d),H=Math.round(v.ch*d); if(over.width!==W||over.height!==H){over.width=W;over.height=H}
-  const c=over.getContext('2d'); c.clearRect(0,0,W,H); if(!hit)return; const k=v.k*d,b=hit.box,m=6*d;
-  const x=(b.x-v.x)*k-m,y=(b.y-v.y)*k-m,w=b.w*k+2*m,h=b.h*k+2*m,l=Math.min(h*.35,28*d);
-  for(const[s,t]of[['#0a3d9e',8*d],['#fff',4*d]]){c.strokeStyle=s;c.lineWidth=t;c.lineCap='round';c.beginPath();
-    for(const[px,py,a,e]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){c.moveTo(px+a*l,py);c.lineTo(px,py);c.lineTo(px,py+e*l)}c.stroke()}
-}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}catch(e){return fail(e.name==='NotAllowedError'?'Camera access is off. In Safari, open the page menu, choose Website Settings and allow Camera, then try again.':'The camera could not start: '+e.message)}
+  video.srcObject=stream;try{await video.play()}catch{} $('start').hidden=true;$('tools').hidden=false;running=true;$('pause').textContent='Pause';say('Starting');
+  const tr=stream.getVideoTracks()[0],cap=tr.getCapabilities?.()||{};tr.onended=()=>{running=false;fail('The camera was stopped. Start it again to keep scanning.')};
+  $('torch').hidden=!cap.torch;$('torch').textContent='Light';$('torch').setAttribute('aria-pressed','false');$('torch').onclick=async()=>{const on=$('torch').getAttribute('aria-pressed')!=='true';try{await tr.applyConstraints({advanced:[{torch:on}]});$('torch').setAttribute('aria-pressed',on);$('torch').textContent=on?'Light off':'Light'}catch{}};
+  const z=cap.zoom?[1,2,3].filter(v=>v>=cap.zoom.min&&v<=cap.zoom.max):[];let zi=0;$('zoom').hidden=z.length<2;$('zoom').textContent=(z[0]||1)+'×';$('zoom').onclick=async()=>{zi=(zi+1)%z.length;try{await tr.applyConstraints({advanced:[{zoom:z[zi]}]});$('zoom').textContent=z[zi]+'×'}catch{}};
+  try{await navigator.wakeLock?.request('screen')}catch{}
+  engine().then(()=>say('Looking'),e=>say(e.message||'The text reader did not load')); clearTimeout(timer); loop() }
+function view(){const r=$('cam').getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,k=Math.max(r.width/vw,r.height/vh),w=r.width/k,h=r.height/k;return{k,x:(vw-w)/2,y:(vh-h)/2,w,h,cw:r.width,ch:r.height}}
+const cam=document.createElement('canvas');
+function freeze(src,W,H,b,p){const x=Math.max(0,b.x-p),y=Math.max(0,b.y-p),c=document.createElement('canvas');c.width=Math.ceil(Math.min(W-x,b.w+b.x-x+p));c.height=Math.ceil(Math.min(H-y,b.h+b.y-y+p));c.getContext('2d').drawImage(src,x,y,c.width,c.height,0,0,c.width,c.height);return c}
+const hits2=(a,b)=>a&&b&&a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+function loop(){ if(!running)return; const t0=performance.now();
+  if(video.videoWidth&&!document.hidden){ const v=view(),vw=video.videoWidth,vh=video.videoHeight,now=Date.now();
+    if(!coding&&codeState!=='failed'){coding=true;const s=Math.min(1,1280/Math.max(v.w,v.h));cam.width=v.w*s;cam.height=v.h*s;const x=cam.getContext('2d',{willReadFrequently:true});x.drawImage(video,v.x,v.y,v.w,v.h,0,0,cam.width,cam.height);
+      codesIn(x.getImageData(0,0,cam.width,cam.height)).then(rs=>{if(!running)return;const b=rs.map(r=>{const p=r.position;if(!p)return null;const X=[p.topLeft,p.topRight,p.bottomLeft,p.bottomRight].map(q=>q.x/s+v.x),Y=[p.topLeft,p.topRight,p.bottomLeft,p.bottomRight].map(q=>q.y/s+v.y),x=Math.min(...X),y=Math.min(...Y);return{x,y,w:Math.max(...X)-x,h:Math.max(...Y)-y}}).filter(Boolean);if(rs.length){codeAt=Date.now();boxes.code={b,t:codeAt}}return Promise.all(rs.map(r=>gotCode(r)))}).catch(e=>{if(codeState==='failed')say('The code reader did not load. Reload the page.');else console.error(e)}).finally(()=>coding=false)}
+    if(!busy&&ocrState==='ready'){ tick++;
+      if(tick%2||now-mrzAt<700){const m=findMrz(video,v.x,v.y,v.w,v.h)[0];if(m){mrzAt=now;boxes.mrz={b:[m.box],t:now};say('Reading document');busy=true;const c=freeze(video,vw,vh,m.box,m.h*2.5);
+          (async()=>{const own=findMrz(c,0,0,c.width,c.height,1600)[0];if(!own)return;const rows=await readMrzLines(c,own);if(!rows||!running)return;const d=voteMrz(rows,2);if(d)add(d)})().catch(e=>console.error(e)).finally(()=>busy=false)}}
+      else if(now-mrzAt>1000){const hs=findPlates(video,v.x,v.y,v.w,v.h).filter(h=>!(now-codeAt<1500&&boxes.code?.b.some(b=>hits2(b,h.box)))),h=hs[0]?.panel?hs[0]:hs[turn++%Math.min(3,hs.length||1)];if(h){if(h.panel)boxes.plate={b:[h.box],t:now};busy=true;const c=freeze(video,vw,vh,h.box,h.h*2.5);
+          (async()=>{const own=findPlates(c,0,0,c.width,c.height,Math.max(320,Math.min(900,c.width)))[0];if(own){const p=await readPlate(c,own);if(running)votePlate(p)}})().catch(e=>console.error(e)).finally(()=>busy=false)}} }
+    if(ocrState==='ready'&&now-saidAt>2500)say('Looking'); mark(v,now) }
+  timer=setTimeout(loop,Math.max(25,90-(performance.now()-t0))) }
+function mark(v,now){const d=Math.min(3,devicePixelRatio||1),W=Math.round(v.cw*d),H=Math.round(v.ch*d);if(over.width!==W||over.height!==H){over.width=W;over.height=H}const c=over.getContext('2d');c.clearRect(0,0,W,H);c.lineCap='round';
+  for(const k in boxes){if(now-boxes[k].t>450)continue;for(const b of boxes[k].b){const s=v.k*d,m=7*d,x=(b.x-v.x)*s-m,y=(b.y-v.y)*s-m,w=b.w*s+2*m,h=b.h*s+2*m,l=Math.min(h*.35,w*.35,28*d);for(const[col,t]of[['#1d2900',9*d],['#a6d608',5*d]]){c.strokeStyle=col;c.lineWidth=t;c.beginPath();for(const[px,py,a,e]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){c.moveTo(px+a*l,py);c.lineTo(px,py);c.lineTo(px,py+e*l)}c.stroke()}}}}
 $('go').onclick=start;
-$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'Pause':'Resume';if(running){video.play();votes=[];say('Looking for a plate');loop()}else{clearTimeout(timer);video.pause();mark(view(),null);say('Paused')}};
-document.addEventListener('visibilitychange',async()=>{if(document.hidden||!stream)return;if(running){try{await video.play()}catch{}try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
+$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'Pause':'Resume';if(running){video.play();votes=[];pool=null;say('Looking');loop()}else{clearTimeout(timer);video.pause();boxes={};mark(view(),0);say('Paused')}};
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!running)return;try{await video.play();await navigator.wakeLock?.request('screen')}catch{}});
 
-/* ───────── 8. Photo, options, export ───────── */
+/* ═════════ G. Photo, options, export ═════════ */
+async function scanImage(c){ const found=[],W=c.width,H=c.height; let err=null;
+  try{for(const r of await codesIn(c.getContext('2d').getImageData(0,0,W,H)))found.push(await code(r))}catch(e){err=e}
+  for(const w of[1600,1000,2400]){const m=findMrz(c,0,0,W,H,w)[0];if(!m)continue;const f=freeze(c,W,H,m.box,m.h*2.5),o=findMrz(f,0,0,f.width,f.height,1600)[0]||null,rows=o?await readMrzLines(f,o):await readMrzLines(c,m);if(!rows||rows.some(r=>r.includes(null)))continue;const d=mrz(rows.map(r=>r.join('')));if(d?.valid){found.push(d);break}}
+  if(!found.some(f=>f.kind==='doc')){let best=null;for(const w of[640,1100,1600,400]){for(const h of findPlates(c,0,0,W,H,Math.min(w,W)).slice(0,4)){const p=await readPlate(c,h);if(p&&(p.conf>=35||!p.fixes)&&(!best||p.conf>best.conf))best=p}if(best?.conf>60)break}if(best)found.push(best)}
+  if(!found.length&&err)throw err; return found }
 $('photo').onclick=()=>$('file').click();
-$('file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;toast('Reading photo');
-  const u=URL.createObjectURL(f),im=new Image();
-  try{im.src=u;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight));c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-    let got=null; for(const W of[640,1100,1600,400]){for(const h of detect(c,0,0,c.width,c.height,Math.min(W,c.width)).slice(0,4)){const p=await read(c,h);if(p&&p.conf>=35&&(!got||p.conf>got.conf))got=p}if(got&&got.conf>60)break}
-    if(got){add(got,2);toast('Logged '+got.text+'. Tap it to correct it.')}else toast('No plate found in that photo')}
-  catch(e){toast(e.message||'That photo could not be read')}finally{URL.revokeObjectURL(u)}};
-$('country').value=opt.country;$('keep').value=opt.keep;$('sound').checked=opt.sound;
-$('opt').addEventListener('change',()=>{opt={country:$('country').value,keep:$('keep').value,sound:$('sound').checked};votes=[];save('plateOptions',opt);prune();draw()});
+$('file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;toast('Reading photo');const u=URL.createObjectURL(f),im=new Image();
+  while(busy)await new Promise(r=>setTimeout(r,60)); busy=true;
+  try{im.src=u;await im.decode();const k=Math.min(1,2600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);const r=await scanImage(c);r.forEach(x=>add(x,2));toast(r.length?r.length===1?'Read: '+r[0].type:'Read '+r.length+' things':'Nothing readable found in that photo')}
+  catch(e){toast(e.message||'That photo could not be read')}finally{busy=false;URL.revokeObjectURL(u)}};
+$('sound').checked=opt.sound;$('keepdocs').checked=opt.keepdocs;$('keep').value=opt.keep;
+$('opt').addEventListener('change',()=>{opt={sound:$('sound').checked,keepdocs:$('keepdocs').checked,keep:$('keep').value};store('saio-options',opt);prune();commit()});
 $('more').onclick=()=>$('opt').showModal();
-$('clear').onclick=()=>{if(!log.length)return;const old=log;log=[];commit();$('opt').close();toast('List cleared',()=>{log=old;commit()})};
-$('csv').onclick=async()=>{ if(!log.length){$('opt').close();return toast('Nothing to export yet')}
-  const esc=s=>'"'+String(s).replace(/"/g,'""')+'"', iso=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ')};
-  const text='﻿'+['Plate,Format,First seen,Last seen,Times seen',...log.map(e=>[esc(e.text),esc(e.name),iso(e.first),iso(e.last),e.seen].join(','))].join('\r\n');
-  const f=new File([text],'plates.csv',{type:'text/csv'});
-  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
-  const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
-$('q').oninput=draw;
-prune();draw();
-self.plateScanner={detect,strip,parse,read};
+$('clear').onclick=()=>{$('opt').close();if(!log.length)return;const old=log;log=[];commit();toast('All cleared',()=>{log=old;commit()})};
+$('csv').onclick=async()=>{$('opt').close();if(!log.length)return toast('Nothing to export yet');const esc=s=>{s=String(s??'');if(/^[=+@\-\t]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},iso=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ')};
+  const f=new File(['﻿Type,Result,Details,Raw data,First read,Last read,Times\r\n'+log.map(e=>[esc(e.type),esc(e.title),esc(e.fields.map(x=>x.join(': ')).join('; ')),esc(e.raw),iso(e.first),iso(e.last),e.seen].join(',')).join('\r\n')],'scanner-results.csv',{type:'text/csv'});
+  if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return}const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+$('q').oninput=draw; prune(); draw();
+self.SAIO={mrz,cd,vds,idb,vdsnc,code,plate,findPlates,findMrz,readPlate,readMrzLines,scanImage,bandCrop,gotCode,log:()=>log};
 }
-</script>
-</body>
-</html>
+</script></body></html>
