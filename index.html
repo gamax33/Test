@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plate scanner</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Plates">
+<meta name="theme-color" content="#232527">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e4e4e1,#232527);--panel:light-dark(#fff,#313437);--ink:light-dark(#17191b,#f3f3f0);--soft:light-dark(#55595d,#b4b8bb);--line:light-dark(#c9cac6,#45494d);--blue:#0a3d9e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;padding:0 14px;background:var(--panel);font-weight:600;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #5b8cff;outline-offset:2px}
+[hidden]{display:none!important}
+#cam{position:relative;flex:0 0 46%;background:#17191b;color:#fff;overflow:hidden}
+#cam video,#cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:env(safe-area-inset-top) 24px 0;text-align:center;background:#17191b}
+#start h1{margin:0;font-size:32px;line-height:1.05}
+#start p{margin:0;max-width:34ch;color:#d4d7d9}
+#start button,.primary{background:var(--blue)!important;color:#fff}
+#tools{position:absolute;right:12px;bottom:12px;display:flex;gap:8px}
+#tools button{background:#17191bcc;color:#fff}
+#status{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top));margin:0;padding:6px 12px;border-radius:8px;background:#17191bcc;font-weight:500;max-width:calc(100% - 24px)}
+#bar{display:flex;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line)}
+#q{flex:1;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px}
+#log{flex:1;overflow-y:auto;margin:0;padding:0 16px calc(16px + env(safe-area-inset-bottom));list-style:none;-webkit-overflow-scrolling:touch}
+#log li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.plate{display:flex;align-items:stretch;flex:0 0 auto;height:46px;padding:0;overflow:hidden;background:#fff;color:#111;border:2px solid #111;border-radius:6px}
+.plate i{display:flex;align-items:end;justify-content:center;min-width:20px;padding:0 3px 3px;background:var(--blue);color:#fff;font:600 13px/1 Barlow,sans-serif}
+.plate b{display:flex;align-items:center;padding:0 9px;font:600 27px/1 "Barlow Semi Condensed","Arial Narrow",sans-serif;white-space:pre}
+.meta{flex:1;font-size:14px;line-height:1.3;color:var(--soft)}
+.del{background:none;padding:0;width:44px;font-size:24px;font-weight:400;color:var(--soft)}
+#none{padding:24px 16px;margin:0;color:var(--soft);max-width:44ch}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;min-height:56px;border-radius:10px;background:#17191b;color:#fff;border:1px solid #55595d}
+#toast button{background:#fff;color:#17191b}
+dialog{width:min(420px,calc(100% - 32px));border:0;border-radius:14px;padding:20px;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 14px;font-size:22px}
+dialog label{display:block;margin:0 0 14px;font-weight:600}
+dialog select,dialog input[type=text]{display:block;width:100%;height:46px;margin-top:4px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
+dialog .check{display:flex;align-items:center;gap:10px;min-height:44px}
+dialog .check input{width:22px;height:22px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end}
+dialog button{background:var(--bg)}
+dialog small{display:block;margin:0 0 14px;font-size:14px;color:var(--soft)}
+@media(orientation:landscape) and (max-height:520px){body{flex-direction:row}#cam{flex-basis:55%;height:100%}#side{height:100%}}
+#side{flex:1;display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<section id="cam" aria-label="Camera">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="over"></canvas>
+  <p id="status" role="status" hidden></p>
+  <div id="tools" hidden>
+    <button id="torch" hidden aria-pressed="false">Light</button>
+    <button id="zoom" hidden>1×</button>
+    <button id="pause">Pause</button>
+  </div>
+  <div id="start">
+    <h1>Plate scanner</h1>
+    <p id="msg">Point the camera at a licence plate. It gets read and added to the list.</p>
+    <button id="go">Start camera</button>
+  </div>
+</section>
+<section id="side" aria-label="Logged plates">
+  <div id="bar">
+    <input id="q" type="search" placeholder="Search plates" aria-label="Search plates" autocapitalize="characters" autocomplete="off">
+    <button id="photo">Photo</button>
+    <button id="more">Options</button>
+    <input id="file" type="file" accept="image/*" hidden>
+  </div>
+  <p id="none"></p>
+  <ul id="log"></ul>
+</section>
+<div id="toast" role="status" hidden><span></span><button>Undo</button></div>
+
+<dialog id="opt"><form method="dialog">
+  <h2>Options</h2>
+  <label>Plate format
+    <select id="country">
+      <option value="auto">Detect automatically</option>
+      <option value="CH">Switzerland</option><option value="D">Germany</option><option value="A">Austria</option>
+      <option value="F">France / Italy</option><option value="E">Spain</option><option value="GB">United Kingdom</option>
+      <option value="any">Any letters and numbers</option>
+    </select></label>
+  <small>Choosing one country gives fewer misreads.</small>
+  <label>Delete entries after
+    <select id="keep"><option value="0">Never</option><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option></select></label>
+  <label class="check"><input id="sound" type="checkbox"> Beep when a plate is logged</label>
+  <div class="row" style="justify-content:space-between;margin-bottom:8px"><button type="button" id="csv">Export CSV</button><button type="button" id="clear">Clear list</button></div>
+  <div class="row"><button class="primary">Done</button></div>
+</form></dialog>
+
+<dialog id="edit"><form method="dialog">
+  <h2>Correct plate</h2>
+  <label>Plate<input id="etext" type="text" maxlength="12" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
+  <div class="row"><button value="no" formnovalidate>Cancel</button><button class="primary" value="yes">Save</button></div>
+</form></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), video=$('video'), over=$('over');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{toast('Could not save: storage is full or blocked')}};
+
+/* ───────── 1. Plate detection: a row of same-height dark glyphs on a light panel ───────── */
+const work=document.createElement('canvas'), wctx=work.getContext('2d',{willReadFrequently:true});
+
+// src region (sx,sy,sw,sh) is analysed at width W. Returned boxes are in source pixels.
+function detect(src,sx,sy,sw,sh,W=640){
+  const H=Math.round(W*sh/sw), n=W*H; work.width=W; work.height=H;
+  wctx.drawImage(src,sx,sy,sw,sh,0,0,W,H);
+  const px=wctx.getImageData(0,0,W,H).data, g=new Uint8Array(n), I=new Uint32Array((W+1)*(H+1));
+  for(let i=0,p=0;i<n;i++,p+=4) g[i]=(px[p]*77+px[p+1]*150+px[p+2]*29)>>8;
+  for(let y=0;y<H;y++){let s=0;for(let x=0;x<W;x++){s+=g[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+s}}
+  const dark=new Uint8Array(n), r=Math.round(W/22);
+  for(let y=0;y<H;y++){const a=Math.max(0,y-r),b=Math.min(H,y+r+1);
+    for(let x=0;x<W;x++){const c=Math.max(0,x-r),d=Math.min(W,x+r+1);
+      const m=(I[b*(W+1)+d]-I[a*(W+1)+d]-I[b*(W+1)+c]+I[a*(W+1)+c])/((b-a)*(d-c));
+      dark[y*W+x]=g[y*W+x]<m-Math.max(9,m*.13)?1:0}}
+  // connected dark components
+  const seen=new Uint8Array(n), st=new Int32Array(n), cs=[];
+  for(let i=0;i<n;i++){ if(!dark[i]||seen[i])continue;
+    let t=0,area=0,x0=W,x1=0,y0=H,y1=0; st[t++]=i; seen[i]=1;
+    while(t){const p=st[--t],x=p%W,y=(p-x)/W; area++;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(x>0&&dark[p-1]&&!seen[p-1]){seen[p-1]=1;st[t++]=p-1}
+      if(x<W-1&&dark[p+1]&&!seen[p+1]){seen[p+1]=1;st[t++]=p+1}
+      if(y>0&&dark[p-W]&&!seen[p-W]){seen[p-W]=1;st[t++]=p-W}
+      if(y<H-1&&dark[p+W]&&!seen[p+W]){seen[p+W]=1;st[t++]=p+W}}
+    const w=x1-x0+1,h=y1-y0+1,k=w/h;
+    if(h<11||h>H*.6||k<.1||k>2.5||area/(w*h)<.16||x0<1||y0<1||x1>W-2||y1>H-2)continue;
+    const put=(x,w)=>cs.push({x,y:y0,w,h,cx:x+w/2,cy:y0+h/2});
+    if(k<1.12)put(x0,w); else { // blur joined two or three characters: cut at the thinnest columns
+      const parts=k<1.75?2:3; let from=x0;
+      for(let q=1;q<=parts;q++){ let cut=x1+1;
+        if(q<parts){const mid=x0+w*q/parts,tol=w/parts*.3;let low=1e9;for(let x=mid-tol|0;x<mid+tol;x++){let s=Math.abs(x-mid)*.05;for(let y=y0;y<=y1;y++)s+=dark[y*W+x];if(s<low){low=s;cut=x}}}
+        put(from,cut-from); from=cut } }
+  }
+  // chain glyphs left to right
+  cs.sort((a,b)=>a.x-b.x); const used=new Set(), rows=[];
+  for(const s of cs){ if(used.has(s))continue; const row=[s]; let last=s;
+    for(;;){ let best=null,bg=1e9;
+      for(const c of cs){ if(c===last||used.has(c)||c.cx<=last.cx)continue;
+        const gap=c.x-last.x-last.w, q=c.h/last.h;
+        if(gap>-.15*last.h&&gap<1.5*last.h&&q>.82&&q<1.22&&Math.abs(c.cy-last.cy)<.12*last.h+.3*(c.cx-last.cx)&&gap<bg){best=c;bg=gap}}
+      if(!best)break; row.push(best); last=best }
+    if(row.length>1&&row.length<10){row.forEach(c=>used.add(c));rows.push(row)}
+  }
+  const med=a=>[...a].sort((p,q)=>p-q)[a.length>>1];
+  const info=rows.map(row=>({row,h:med(row.map(c=>c.h)),x0:row[0].x,x1:row.at(-1).x+row.at(-1).w,cy:med(row.map(c=>c.cy))}));
+  const out=[];
+  for(const A of info){ let lines=[A], top=A.cy-A.h/2, bot=A.cy+A.h/2, x0=A.x0, x1=A.x1;
+    // two-line plates, such as the Swiss rear format
+    const B=info.find(b=>b!==A&&b.cy>A.cy&&b.cy-A.cy<2*A.h&&b.cy-A.cy>.9*A.h&&b.h/A.h>.75&&b.h/A.h<1.33&&b.x0<A.x1+A.h&&b.x1>A.x0);
+    if(B&&A.row.length<=4){lines=[A,B];bot=B.cy+B.h/2;x0=Math.min(x0,B.x0);x1=Math.max(x1,B.x1)}
+    const count=lines.reduce((s,l)=>s+l.row.length,0); if(count<4||count>9)continue;
+    // Is there a closed light panel of plate proportions around them?
+    const h=A.h, e=A.row.at(-1), tilt=Math.abs(e.cy-A.row[0].cy), bx0=Math.max(0,x0-2.6*h|0),bx1=Math.min(W-1,x1+2.6*h|0),by0=Math.max(0,top-1.2*h-tilt|0),by1=Math.min(H-1,bot+1.2*h+tilt|0);
+    const first=A.row[0], mark=new Uint8Array(n); let t=0,p0=-1;
+    for(let k=2;k<h*.35&&p0<0;k++){const y=first.y-k|0,x=first.cx|0;if(y>0&&!dark[y*W+x])p0=y*W+x}
+    let panel=null;
+    if(p0>=0){ let a=W,b=0,c=H,d=0,open=false; st[t++]=p0;mark[p0]=1;
+      while(t){const p=st[--t],x=p%W,y=(p-x)/W; if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>d)d=y;
+        if(x<=bx0||x>=bx1||y<=by0||y>=by1){open=true;break}
+        for(const q of[p-1,p+1,p-W,p+W])if(!dark[q]&&!mark[q]){mark[q]=1;st[t++]=q}}
+      const pw=b-a+1,ph=d-c+1;
+      if(!open&&pw/ph>1.2&&pw/ph<8&&pw>=.85*(x1-x0)&&ph>=.95*(bot-top)) panel=[a,c,pw,ph]; }
+    const f=sw/W, up=b=>({x:sx+b.x*f,y:sy+b.y*f,w:b.w*f,h:b.h*f});
+    const box=panel||[x0-h*.3,top-h*.25,x1-x0+h*.6,bot-top+h*.5];
+    out.push({count,panel:!!panel,h:h*f,lines:lines.map(l=>l.row.map(up)),box:{x:sx+box[0]*f,y:sy+box[1]*f,w:box[2]*f,h:box[3]*f},score:(panel?10:0)-Math.abs(count-7)+h/H*5});
+  }
+  return out.sort((a,b)=>b.score-a.score);
+}
+
+/* ───────── 2. Cut the glyphs out, straighten them and set them on one clean line ───────── */
+function strip(src,hit){
+  const G=64, cells=[], gaps=[]; let shift=0;
+  for(const row of hit.lines){
+    const n=row.length, X=row.map(c=>c.x+c.w/2), Y=row.map(c=>c.y+c.h/2), mx=X.reduce((a,b)=>a+b)/n, my=Y.reduce((a,b)=>a+b)/n;
+    let sxy=0,sxx=0; X.forEach((x,i)=>{sxy+=(x-mx)*(Y[i]-my);sxx+=(x-mx)**2});
+    const ang=n>2?Math.atan2(sxy,sxx):0, h=[...row.map(c=>c.h)].sort((a,b)=>a-b)[n>>1], k=G/h;
+    const L=row[0].x-h*.4, R=row.at(-1).x+row.at(-1).w+h*.4, c=document.createElement('canvas');
+    c.width=Math.ceil((R-L)*k); c.height=Math.ceil(G*1.5);
+    const x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingQuality='high';
+    x.translate(c.width/2,c.height/2); x.rotate(-ang); x.scale(k,k); x.translate(-(L+R)/2,-(my+((L+R)/2-mx)*Math.tan(ang)));
+    const pad=h; x.drawImage(src,L-pad,Math.min(...row.map(c=>c.y))-pad,R-L+2*pad,Math.max(...row.map(c=>c.y+c.h))-Math.min(...row.map(c=>c.y))+2*pad,L-pad,Math.min(...row.map(c=>c.y))-pad,R-L+2*pad,Math.max(...row.map(c=>c.y+c.h))-Math.min(...row.map(c=>c.y))+2*pad);
+    row.forEach((b,i)=>{
+      const cx=c.width/2+((X[i]-(L+R)/2)*Math.cos(ang))*k, w=b.w*k+6;
+      const prev=row[i-1]; gaps.push(i===0?(shift?99:0):(b.x-prev.x-prev.w)/h);
+      cells.push({c,x:Math.max(0,cx-w/2),w,h:c.height});
+    });
+    shift++;
+  }
+  const out=document.createElement('canvas'), pad=24, sp=9;
+  out.width=Math.ceil(cells.reduce((s,c)=>s+c.w+sp,2*pad)); out.height=G*1.5+2*pad;
+  const o=out.getContext('2d',{willReadFrequently:true}); o.fillStyle='#fff'; o.fillRect(0,0,out.width,out.height);
+  let x=pad;
+  for(const c of cells){ // each glyph gets its own Otsu threshold, so shadows across the plate do not matter
+    const w=Math.ceil(Math.min(c.w,c.c.width-c.x)), im=c.c.getContext('2d').getImageData(c.x|0,0,Math.max(1,w),c.h), d=im.data, hist=new Uint32Array(256);
+    for(let i=0;i<d.length;i+=4){const v=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;d[i]=v;const yy=(i/4/im.width)|0;if(yy>G*.2&&yy<G*1.3)hist[v]++}
+    let tot=0,sum=0,wb=0,sb=0,bv=-1,th=128; hist.forEach((q,i)=>{tot+=q;sum+=q*i});
+    for(let i=0;i<256;i++){wb+=hist[i];if(!wb)continue;const wf=tot-wb;if(!wf)break;sb+=i*hist[i];const m=sb/wb-(sum-sb)/wf,v=wb*wf*m*m;if(v>bv){bv=v;th=i}}
+    for(let i=0;i<d.length;i+=4){const yy=(i/4/im.width)|0, edge=yy<G*.17||yy>G*1.33;
+      const v=edge?255:Math.max(0,Math.min(255,(d[i]-th)*5+128)); d[i]=d[i+1]=d[i+2]=v; d[i+3]=255}
+    o.putImageData(im,x,pad); x+=c.w+sp;
+  }
+  return {canvas:out,gaps};
+}
+
+/* ───────── 3. Turn raw OCR text into a valid plate ───────── */
+const CANTON={AG:'Aargau',AI:'Appenzell Innerrhoden',AR:'Appenzell Ausserrhoden',BE:'Bern',BL:'Basel-Landschaft',BS:'Basel-Stadt',FR:'Fribourg',GE:'Geneva',GL:'Glarus',GR:'Graubünden',JU:'Jura',LU:'Lucerne',NE:'Neuchâtel',NW:'Nidwalden',OW:'Obwalden',SG:'St. Gallen',SH:'Schaffhausen',SO:'Solothurn',SZ:'Schwyz',TG:'Thurgau',TI:'Ticino',UR:'Uri',VD:'Vaud',VS:'Valais',ZG:'Zug',ZH:'Zurich'};
+const toL={0:'O',1:'I',2:'Z',4:'A',5:'S',6:'G',8:'B'}, toD={O:'0',Q:'0',D:'0',I:'1',L:'1',Z:'2',A:'4',S:'5',G:'6',B:'8',T:'7'};
+// shapes: L = letter, N = number
+const span=(a,b,f)=>Array.from({length:b-a+1},(_,i)=>f(a+i)).flat();
+const FORMATS=[
+  {id:'CH',name:'Switzerland',shapes:span(1,6,n=>'LL'+'N'.repeat(n)),ok:t=>CANTON[t.slice(0,2)]&&t[2]!=='0',show:t=>t.slice(0,2)+' '+t.slice(2)},
+  {id:'F',name:'France / Italy',shapes:['LLNNNLL'],ok:t=>!/[IOQU]/.test(t),show:t=>t.slice(0,2)+' '+t.slice(2,5)+' '+t.slice(5)},
+  {id:'GB',name:'United Kingdom',shapes:['LLNNLLL'],ok:t=>!/[IQ]/.test(t.slice(0,2)),show:t=>t.slice(0,4)+' '+t.slice(4)},
+  {id:'E',name:'Spain',shapes:['NNNNLLL'],ok:t=>!/[AEIOUQ]/.test(t.slice(4)),show:t=>t.slice(0,4)+' '+t.slice(4)},
+  {id:'D',name:'Germany',shapes:span(2,5,l=>span(1,4,n=>['L'.repeat(l)+'N'.repeat(n)])),ok:t=>t.length<=8&&!/^[A-Z]+0/.test(t),
+    show:(t,g)=>{const l=t.search(/\d/);let c=Math.min(3,l-1),m=-1;for(let i=1;i<l&&i<=3;i++)if(l-i<=2&&g&&g[i]>m){m=g[i];c=i}return t.slice(0,c)+' '+t.slice(c,l)+' '+t.slice(l)}},
+  {id:'A',name:'Austria',shapes:span(1,2,l=>span(1,5,n=>span(1,3,e=>['L'.repeat(l)+'N'.repeat(n)+'L'.repeat(e)]))),ok:t=>t.length>=5&&t.length<=8,show:t=>t.replace(/^([A-Z]+)(\d+)([A-Z]+)$/,'$1 $2 $3')},
+];
+// gaps[i] = space before glyph i, in glyph heights
+function parse(raw,gaps,want,panel){
+  const t=raw.toUpperCase().replace(/[^A-Z0-9]/g,''); if(t.length<3||t.length>9)return null;
+  const g=gaps&&gaps.length===t.length?gaps:null;
+  if(want==='any') return /\d/.test(t)&&t.length>=4?{text:t,id:'',name:'',fixes:0}:null;
+  const split=g&&g.length>2?g[1]>g[2]*1.8&&g[1]>.3:false; // first two letters stand apart: German, not Swiss
+  let best=null;
+  for(const f of FORMATS){ if(want!=='auto'&&f.id!==want)continue;
+    for(const s of f.shapes){ if(s.length!==t.length)continue; let o='',fix=0;
+      for(let i=0;i<s.length;i++){const c=t[i],isL=/[A-Z]/.test(c); if((s[i]==='L')===isL)o+=c; else{const m=(s[i]==='L'?toL:toD)[c];if(!m){fix=99;break}o+=m;fix++}}
+      if(fix>2||!f.ok(o,g))continue;
+      const cost=fix+(f.id==='CH'&&split&&want==='auto'?.5:0)+(f.id==='D'&&want==='auto'&&!split?.2:0);
+      if(!best||cost<best.cost)best={cost,fixes:fix,id:f.id,text:f.show(o,g),name:f.id==='CH'?'Switzerland, '+CANTON[o.slice(0,2)]:f.name};
+    }}
+  if(best&&(want!=='auto'||best.fixes<2||panel))return best;
+  // unknown country: only believe it if it sits on a plate-shaped panel
+  if(want==='auto'&&panel&&t.length>=5&&/\d/.test(t)&&/[A-Z]/.test(t))return{text:t,id:'',name:'Unknown format',fixes:1,weak:true};
+  return null;
+}
+
+/* ───────── 4. OCR engine ───────── */
+let ocr=null, ocrState='idle';
+async function engine(){
+  if(ocr)return ocr; if(!self.Tesseract)throw Error('The text reader did not load. Check your connection and reload.');
+  ocrState='loading';
+  ocr=(async()=>{const w=await Tesseract.createWorker('eng',1,{logger:m=>{if(ocrState==='loading'&&m.status&&m.progress<1)say('Loading text reader '+Math.round(m.progress*100)+'%')}});
+    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',tessedit_pageseg_mode:'7'}); ocrState='ready'; return w})();
+  ocr.catch(()=>{ocr=null;ocrState='failed'}); return ocr;
+}
+async function read(src,hit){
+  const s=strip(src,hit), w=await engine(), {data}=await w.recognize(s.canvas);
+  const len=data.text.replace(/[^A-Z0-9]/g,'').length;
+  if(len<hit.count)return null; // a character went missing: a short reading is worse than none
+  const p=parse(data.text,s.gaps,opt.country,hit.panel); return p&&{...p,conf:data.confidence,weak:p.weak||len>hit.count||!hit.panel};
+}
+
+/* ───────── 5. Voting: one frame is never enough ───────── */
+let votes=[];
+function vote(p){
+  const now=Date.now(); votes=votes.filter(v=>now-v.t<4000); if(!p)return;
+  if(p.conf<35){if(p.fixes)return;p.weak=true}
+  votes.push({...p,t:now}); const same=votes.filter(v=>v.text===p.text), need=p.weak?3:p.fixes||p.conf<70?3:2;
+  say('Reading '+p.text); if(same.length>=need)add(p,same.length);
+}
+const near=(a,b)=>{a=a.replace(/ /g,'');b=b.replace(/ /g,'');if(a.length!==b.length){if(a.length<b.length)[a,b]=[b,a];let j=0;for(const c of a)if(c===b[j])j++;return j===b.length&&a.length-j<3}let d=0;for(let i=0;i<a.length;i++)d+=a[i]!==b[i];return d<2};
+
+/* ───────── 6. The log ───────── */
+let log=load('plates',[]), opt={country:'auto',keep:'0',sound:true,...load('plateOptions',{})}, undo=null;
+let recent=new Map(); // id -> {t,votes} for what is in front of the camera now
+const prune=()=>{const d=+opt.keep;if(d){const n=log.length;log=log.filter(e=>Date.now()-e.last<d*864e5);if(log.length!==n)save('plates',log)}};
+function add(p,count){
+  const now=Date.now(), hit=log.find(e=>e.text===p.text);
+  if(hit){ const r=recent.get(hit.id); if(now-hit.last>60000){hit.seen++;beep()} hit.last=now; recent.set(hit.id,{t:now,votes:(r?.votes||0)+1});
+    log=[hit,...log.filter(e=>e!==hit)]; say('Logged '+p.text); return commit() }
+  // one character different from the plate just logged: same car, so keep the reading seen more often
+  for(const[id,r]of recent){const e=log.find(x=>x.id===id); if(!e||now-r.t>8000||e.fixed||!near(e.text,p.text))continue;
+    if(count>r.votes+1||p.text.length>e.text.length){Object.assign(e,{text:p.text,id2:p.id,name:p.name,last:now});recent.set(id,{t:now,votes:count});commit()} return }
+  const e={id:now+'-'+Math.random().toString(36).slice(2,6),text:p.text,id2:p.id,name:p.name,first:now,last:now,seen:1};
+  log.unshift(e); recent.set(e.id,{t:now,votes:count}); say('Logged '+p.text); beep(); commit();
+}
+const commit=()=>{save('plates',log);draw()};
+const when=t=>{const d=new Date(t),same=d.toDateString()===new Date().toDateString();return (same?'Today':d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}))+', '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function draw(){
+  const q=$('q').value.toUpperCase().replace(/[^A-Z0-9]/g,''), list=log.filter(e=>e.text.replace(/ /g,'').includes(q));
+  $('log').replaceChildren(...list.slice(0,300).map(e=>{
+    const li=el('li'), b=el('button','plate'), m=el('div','meta'), x=el('button','del','×');
+    if(e.id2)b.append(el('i','',e.id2==='F'?'F/I':e.id2)); b.append(el('b','',e.text)); b.setAttribute('aria-label','Correct '+e.text); b.onclick=()=>fix(e);
+    m.append(el('div','',e.name),el('div','',when(e.last)+(e.seen>1?', seen '+e.seen+' times':'')));
+    x.setAttribute('aria-label','Delete '+e.text); x.onclick=()=>{const old=log;log=log.filter(y=>y!==e);commit();toast('Deleted '+e.text,()=>{log=old;commit()})};
+    li.append(b,m,x); return li }));
+  $('none').hidden=list.length>0;
+  $('none').textContent=log.length?'No plate matches that search.':'No plates logged yet. Plates appear here with the time they were read. Tap one to correct it.';
+}
+function fix(e){const d=$('edit'),i=$('etext');i.value=e.text;d.returnValue='';d.showModal();
+  d.onclose=()=>{const v=i.value.toUpperCase().replace(/[^A-Z0-9ÄÖÜ -]/g,'').trim();if(d.returnValue==='yes'&&v&&v!==e.text){const p=parse(v,null,opt.country,false);e.text=v;e.id2=p?.id||'';e.name=p?.name||'Corrected by hand';e.fixed=true;commit()}}}
+let tt; function toast(s,u){const t=$('toast');t.firstChild.textContent=s;undo=u||null;t.lastChild.hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+$('toast').lastChild.onclick=()=>{undo?.();$('toast').hidden=true};
+let actx; function beep(){if(!opt.sound||!actx)return;const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;o.frequency.value=1180;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+.15)}
+const say=s=>{const e=$('status');if(e.textContent!==s)e.textContent=s;e.hidden=!s};
+
+/* ───────── 7. Camera loop ───────── */
+let stream=null, running=false, busy=false, lastHit=0, turn=0, zoomAt=0, wake=null, timer=0;
+async function start(){
+  const fail=m=>{$('msg').textContent=m;$('start').hidden=false;$('tools').hidden=true;say('')};
+  if(!navigator.mediaDevices?.getUserMedia)return fail(isSecureContext?'This browser gives the page no camera. Use Photo below instead.':'The camera only works over HTTPS. Open this page from an https:// address.');
+  try{actx??=new(self.AudioContext||self.webkitAudioContext)();actx.resume()}catch{}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){return fail(e.name==='NotAllowedError'?'Camera access is off. In Safari, open the page menu, choose Website Settings and allow Camera, then try again.':'The camera could not start: '+e.message)}
+  video.srcObject=stream; try{await video.play()}catch{}
+  $('start').hidden=true; $('tools').hidden=false; running=true; $('pause').textContent='Pause'; say('Starting');
+  const tr=stream.getVideoTracks()[0], cap=tr.getCapabilities?.()||{};
+  tr.onended=()=>{running=false;fail('The camera was stopped. Start it again to keep scanning.')};
+  $('torch').hidden=!cap.torch; $('torch').setAttribute('aria-pressed','false');
+  const z=cap.zoom?[1,2,3].filter(v=>v>=cap.zoom.min&&v<=cap.zoom.max):[]; $('zoom').hidden=z.length<2; zoomAt=0; $('zoom').textContent=(z[0]||1)+'×';
+  $('zoom').onclick=async()=>{zoomAt=(zoomAt+1)%z.length;try{await tr.applyConstraints({advanced:[{zoom:z[zoomAt]}]});$('zoom').textContent=z[zoomAt]+'×'}catch{}};
+  $('torch').onclick=async()=>{const on=$('torch').getAttribute('aria-pressed')!=='true';try{await tr.applyConstraints({advanced:[{torch:on}]});$('torch').setAttribute('aria-pressed',on);$('torch').textContent=on?'Light off':'Light'}catch{}};
+  try{wake=await navigator.wakeLock?.request('screen')}catch{}
+  engine().then(()=>say('Looking for a plate'),e=>say(e.message||'The text reader could not load'));
+  clearTimeout(timer); loop();
+}
+const frame=document.createElement('canvas'), fctx=frame.getContext('2d');
+function view(){ // part of the video that is visible on screen
+  const r=$('cam').getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,k=Math.max(r.width/vw,r.height/vh),w=r.width/k,h=r.height/k;
+  return{k,x:(vw-w)/2,y:(vh-h)/2,w,h,cw:r.width,ch:r.height}}
+function loop(){
+  if(!running)return; const t0=performance.now();
+  if(video.videoWidth&&!document.hidden){
+    const v=view(), hits=detect(video,v.x,v.y,v.w,v.h), hit=hits[0]?.panel?hits[0]:hits[turn++%Math.min(3,hits.length||1)]; mark(v,hits[0]?.panel?hit:null);
+    if(hit){lastHit=Date.now();
+      if(!busy&&ocrState==='ready'){busy=true; const b=hit.box,p=hit.h*2.5; // freeze the plate area so a moving car cannot smear the crop
+        const fx=Math.max(0,b.x-p),fy=Math.max(0,b.y-p); frame.width=Math.ceil(Math.min(video.videoWidth-fx,b.w+2*p));frame.height=Math.ceil(Math.min(video.videoHeight-fy,b.h+2*p));
+        fctx.drawImage(video,fx,fy,frame.width,frame.height,0,0,frame.width,frame.height);
+        const own=detect(frame,0,0,frame.width,frame.height,Math.max(320,Math.min(900,frame.width)))[0];
+        (own?read(frame,own):Promise.resolve(null)).then(r=>running&&vote(r)).catch(e=>console.error(e)).finally(()=>busy=false)}}
+    else if(ocrState==='ready'&&Date.now()-lastHit>1500)say('Looking for a plate');
+  }
+  timer=setTimeout(loop,Math.max(30,110-(performance.now()-t0)));
+}
+function mark(v,hit){
+  const d=Math.min(3,devicePixelRatio||1),W=Math.round(v.cw*d),H=Math.round(v.ch*d); if(over.width!==W||over.height!==H){over.width=W;over.height=H}
+  const c=over.getContext('2d'); c.clearRect(0,0,W,H); if(!hit)return; const k=v.k*d,b=hit.box,m=6*d;
+  const x=(b.x-v.x)*k-m,y=(b.y-v.y)*k-m,w=b.w*k+2*m,h=b.h*k+2*m,l=Math.min(h*.35,28*d);
+  for(const[s,t]of[['#0a3d9e',8*d],['#fff',4*d]]){c.strokeStyle=s;c.lineWidth=t;c.lineCap='round';c.beginPath();
+    for(const[px,py,a,e]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){c.moveTo(px+a*l,py);c.lineTo(px,py);c.lineTo(px,py+e*l)}c.stroke()}
+}
+$('go').onclick=start;
+$('pause').onclick=()=>{running=!running;$('pause').textContent=running?'Pause':'Resume';if(running){video.play();votes=[];say('Looking for a plate');loop()}else{clearTimeout(timer);video.pause();mark(view(),null);say('Paused')}};
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||!stream)return;if(running){try{await video.play()}catch{}try{wake=await navigator.wakeLock?.request('screen')}catch{}}});
+
+/* ───────── 8. Photo, options, export ───────── */
+$('photo').onclick=()=>$('file').click();
+$('file').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;toast('Reading photo');
+  const u=URL.createObjectURL(f),im=new Image();
+  try{im.src=u;await im.decode();const c=document.createElement('canvas'),k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight));c.width=im.naturalWidth*k;c.height=im.naturalHeight*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    let got=null; for(const W of[640,1100,1600,400]){for(const h of detect(c,0,0,c.width,c.height,Math.min(W,c.width)).slice(0,4)){const p=await read(c,h);if(p&&p.conf>=35&&(!got||p.conf>got.conf))got=p}if(got&&got.conf>60)break}
+    if(got){add(got,2);toast('Logged '+got.text+'. Tap it to correct it.')}else toast('No plate found in that photo')}
+  catch(e){toast(e.message||'That photo could not be read')}finally{URL.revokeObjectURL(u)}};
+$('country').value=opt.country;$('keep').value=opt.keep;$('sound').checked=opt.sound;
+$('opt').addEventListener('change',()=>{opt={country:$('country').value,keep:$('keep').value,sound:$('sound').checked};votes=[];save('plateOptions',opt);prune();draw()});
+$('more').onclick=()=>$('opt').showModal();
+$('clear').onclick=()=>{if(!log.length)return;const old=log;log=[];commit();$('opt').close();toast('List cleared',()=>{log=old;commit()})};
+$('csv').onclick=async()=>{ if(!log.length){$('opt').close();return toast('Nothing to export yet')}
+  const esc=s=>'"'+String(s).replace(/"/g,'""')+'"', iso=t=>{const d=new Date(t);return new Date(t-d.getTimezoneOffset()*6e4).toISOString().slice(0,19).replace('T',' ')};
+  const text='﻿'+['Plate,Format,First seen,Last seen,Times seen',...log.map(e=>[esc(e.text),esc(e.name),iso(e.first),iso(e.last),e.seen].join(','))].join('\r\n');
+  const f=new File([text],'plates.csv',{type:'text/csv'});
+  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4)};
+$('q').oninput=draw;
+prune();draw();
+self.plateScanner={detect,strip,parse,read};
+}
+</script>
+</body>
+</html>
